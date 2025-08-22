@@ -5,9 +5,10 @@ import { usePrescription } from '@/store/prescriptionStore';
 export function MedicalHistoryForm() {
   const { payload, updateMedicalHistory } = usePrescription();
   const mh = payload.patientDetails.medicalHistory || {};
+  console.log(payload)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-2">
       {[
         ['chronicDisease', 'Chronic Disease'],
         ['allergy', 'Allergy'],

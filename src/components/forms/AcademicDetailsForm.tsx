@@ -1,0 +1,157 @@
+
+
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
+import React, { useState, useEffect } from 'react';
+import {
+  UG_DEGREE,
+  PG_DEGREE,
+  PG_SPECIALITY_MD,
+  PG_SPECIALITY_MS,
+  SUPER_SPECIALITY_DEGREE,
+  SUPER_SPECIALITY_DM,
+  SUPER_SPECIALITY_MCH,
+} from '@/constants/academic';
+
+interface AcademicDetails {
+  degree: string;
+  specialisation: string;
+  specialisation_degree: string;
+  superSpecialisation: string;
+  superSpecialisation_degree: string;
+  otherDetails: string;
+}
+
+const STORAGE_KEY = 'docrx_academic_details';
+
+export function AcademicDetailsForm() {
+  const [details, setDetails] = useState<AcademicDetails>({
+    degree: '',
+    specialisation: '',
+    specialisation_degree: '',
+    superSpecialisation: '',
+    superSpecialisation_degree: '',
+    otherDetails: '',
+  });
+
+  // For search in dropdowns
+  const [ugSearch, setUgSearch] = useState('');
+  const [pgSearch, setPgSearch] = useState('');
+  const [pgSpecSearch, setPgSpecSearch] = useState('');
+  const [ssDegreeSearch, setSsDegreeSearch] = useState('');
+  const [ssSpecSearch, setSsSpecSearch] = useState('');
+
+  useEffect(() => {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) setDetails(JSON.parse(raw));
+  }, []);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDetails({ ...details, [e.target.name]: e.target.value });
+  };
+
+  const handleSave = () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(details));
+  };
+
+  // Filter helpers
+  const filterOptions = (options: any[], search: string) =>
+    options.filter((o) => o.label.toLowerCase().includes(search.toLowerCase()) || o.name.toLowerCase().includes(search.toLowerCase()));
+
+  // PG Speciality options depend on selected degree
+  const pgSpecOptions = details.specialisation_degree === 'MD' ? PG_SPECIALITY_MD : details.specialisation_degree === 'MS' ? PG_SPECIALITY_MS : [];
+  // Super Speciality options depend on selected degree
+  const ssSpecOptions = details.superSpecialisation_degree === 'DM' ? SUPER_SPECIALITY_DM : details.superSpecialisation_degree === 'MCh' ? SUPER_SPECIALITY_MCH : [];
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <Label htmlFor="degree">UG Degree</Label>
+        <Select value={details.degree} onValueChange={v => setDetails(d => ({ ...d, degree: v }))}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select UG Degree" />
+          </SelectTrigger>
+          <SelectContent>
+            <div className="px-2 py-1">
+              <Input placeholder="Search..." value={ugSearch} onChange={e => setUgSearch(e.target.value)} className="mb-2" />
+            </div>
+            {filterOptions(UG_DEGREE, ugSearch).map(opt => (
+              <SelectItem key={opt.label} value={opt.label}>{opt.label} <span className="text-xs text-muted-foreground">({opt.name})</span></SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label htmlFor="specialisation_degree">PG Degree</Label>
+        <Select value={details.specialisation_degree} onValueChange={v => setDetails(d => ({ ...d, specialisation_degree: v, specialisation: '' }))}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select PG Degree" />
+          </SelectTrigger>
+          <SelectContent>
+            <div className="px-2 py-1">
+              <Input placeholder="Search..." value={pgSearch} onChange={e => setPgSearch(e.target.value)} className="mb-2" />
+            </div>
+            {filterOptions(PG_DEGREE, pgSearch).map(opt => (
+              <SelectItem key={opt.label} value={opt.label}>{opt.label} <span className="text-xs text-muted-foreground">({opt.name})</span></SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label htmlFor="specialisation">PG Speciality</Label>
+        <Select value={details.specialisation} onValueChange={v => setDetails(d => ({ ...d, specialisation: v }))} disabled={!details.specialisation_degree}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select PG Speciality" />
+          </SelectTrigger>
+          <SelectContent>
+            <div className="px-2 py-1">
+              <Input placeholder="Search..." value={pgSpecSearch} onChange={e => setPgSpecSearch(e.target.value)} className="mb-2" />
+            </div>
+            {filterOptions(pgSpecOptions, pgSpecSearch).map(opt => (
+              <SelectItem key={opt.label} value={opt.label}>{opt.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label htmlFor="superSpecialisation_degree">Super Speciality Degree</Label>
+        <Select value={details.superSpecialisation_degree} onValueChange={v => setDetails(d => ({ ...d, superSpecialisation_degree: v, superSpecialisation: '' }))}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select Super Speciality Degree" />
+          </SelectTrigger>
+          <SelectContent>
+            <div className="px-2 py-1">
+              <Input placeholder="Search..." value={ssDegreeSearch} onChange={e => setSsDegreeSearch(e.target.value)} className="mb-2" />
+            </div>
+            {filterOptions(SUPER_SPECIALITY_DEGREE, ssDegreeSearch).map(opt => (
+              <SelectItem key={opt.label} value={opt.label}>{opt.label} <span className="text-xs text-muted-foreground">({opt.name})</span></SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label htmlFor="superSpecialisation">Super Speciality</Label>
+        <Select value={details.superSpecialisation} onValueChange={v => setDetails(d => ({ ...d, superSpecialisation: v }))} disabled={!details.superSpecialisation_degree}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select Super Speciality" />
+          </SelectTrigger>
+          <SelectContent>
+            <div className="px-2 py-1">
+              <Input placeholder="Search..." value={ssSpecSearch} onChange={e => setSsSpecSearch(e.target.value)} className="mb-2" />
+            </div>
+            {filterOptions(ssSpecOptions, ssSpecSearch).map(opt => (
+              <SelectItem key={opt.label} value={opt.label}>{opt.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label htmlFor="otherDetails">Other Details</Label>
+        <Input id="otherDetails" name="otherDetails" placeholder="e.g. Gold Medal" value={details.otherDetails} onChange={handleChange} />
+      </div>
+      <Button type="button" onClick={handleSave} className="mt-2">Save Info</Button>
+    </div>
+  );
+}

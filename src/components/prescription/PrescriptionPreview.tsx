@@ -7,12 +7,12 @@ export function PrescriptionPreview({ data }: { data: PrescriptionPayload }) {
     <Card className="sticky top-20">
       <CardContent className="p-6 space-y-3">
         <div>
-          <p className="font-semibold text-primary">Dr. Saibal Kole</p>
-          <p className="text-sm text-muted-foreground">Mbbs, Md (Medicine)</p>
-          <p className="text-sm">Reg No - 89491</p>
+          <p className="font-semibold text-primary text-3xl">Dr. Saibal Kole</p>
+          <p className="text-muted-foreground text-xl">Mbbs, Md (Medicine)</p>
+          <p className="text-lg">Reg No - 89491</p>
         </div>
         <section className="space-y-1">
-          <p className="font-semibold">Basic</p>
+          <p className="font-semibold text-lg">Basic</p>
           <div className="text-sm grid grid-cols-2 gap-x-4">
             <div>Name: {p.patientDetails.name || '-'}</div>
             <div>Age: {p.patientDetails.age ?? '-'}</div>
@@ -23,15 +23,18 @@ export function PrescriptionPreview({ data }: { data: PrescriptionPayload }) {
         </section>
         {p.prescribePatient.cheifComplaint && p.prescribePatient.cheifComplaint.length > 0 && (
           <section>
-            <p className="font-semibold">C/C:</p>
+            <p className="font-semibold text-lg">C/C:</p>
             <p className="text-sm">{p.prescribePatient.cheifComplaint.join(', ')}</p>
           </section>
         )}
         {p.patientDetails.medicalHistory && (
           <section className="space-y-1">
-            <p className="font-semibold">M/H:</p>
+            <p className="font-semibold text-lg">M/H:</p>
             <div className="text-sm space-y-1">
+              {p.patientDetails.medicalHistory.chronicDisease && <p>Chronic: {p.patientDetails.medicalHistory.chronicDisease}</p>}
               {p.patientDetails.medicalHistory.allergy && <p>Allergy: {p.patientDetails.medicalHistory.allergy}</p>}
+              {p.patientDetails.medicalHistory.familyDisease && <p>Family: {p.patientDetails.medicalHistory.familyDisease}</p>}
+              {p.patientDetails.medicalHistory.previousSurgery && <p>Previous: {p.patientDetails.medicalHistory.previousSurgery}</p>}
               {p.patientDetails.medicalHistory.socialHistory && <p>Social: {p.patientDetails.medicalHistory.socialHistory}</p>}
               {p.patientDetails.medicalHistory.drugHistory && <p>Drug: {p.patientDetails.medicalHistory.drugHistory}</p>}
             </div>
@@ -39,7 +42,7 @@ export function PrescriptionPreview({ data }: { data: PrescriptionPayload }) {
         )}
         {(p.prescribePatient.investigationDone?.length || p.prescribePatient.investigationNeeded?.length) ? (
           <section className="space-y-1">
-            <p className="font-semibold">Investigations:</p>
+            <p className="font-semibold text-lg">Investigations:</p>
             <div className="text-sm space-y-1">
               {p.prescribePatient.investigationDone && p.prescribePatient.investigationDone.length > 0 && (
                 <p>Done: {p.prescribePatient.investigationDone.join(', ')}</p>
@@ -52,7 +55,7 @@ export function PrescriptionPreview({ data }: { data: PrescriptionPayload }) {
         ) : null}
         {p.prescribePatient.medicinePrescribed && p.prescribePatient.medicinePrescribed.length > 0 && (
           <section className="space-y-2">
-            <p className="font-semibold">Rx</p>
+            <p className="font-semibold text-lg">Rx</p>
             <ol className="space-y-2 text-sm">
               {p.prescribePatient.medicinePrescribed.map((m, i) => (
                 <li key={i}>

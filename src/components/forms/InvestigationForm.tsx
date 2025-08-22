@@ -21,7 +21,7 @@ export function InvestigationForm() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-2">
       <div>
         <Label>Investigation Needed</Label>
         <div className="mt-2 flex gap-2">

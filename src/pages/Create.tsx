@@ -29,12 +29,32 @@ export default function CreatePage() {
       <div className="space-y-4">
         <CreateBreadcrumb current={section} onChange={setSection} />
 
-        {/* Mobile/Tablet actions */}
+
+
+        <ResizablePanelGroup direction="horizontal" className="gap-4">
+          <ResizablePanel defaultSize={30} minSize={40}>
+            <div className="space-y-6">
+              {section === 'basic' && <BasicForm />}
+              {section === 'chief' && <ChiefComplaintForm />}
+              {section === 'history' && <MedicalHistoryForm />}
+              {section === 'investigation' && <InvestigationForm />}
+              {section === 'medicine' && <MedicineForm />}
+            </div>
+          </ResizablePanel>
+          <ResizableHandle className="hidden lg:flex" />
+          <ResizablePanel defaultSize={70} minSize={30} className="hidden lg:block">
+            <div className="flex justify-end mb-3">
+              <Button type="button" size='lg' className='text-2xl btn-blue-gradient'>Create</Button>
+            </div>
+            <PrescriptionPreview data={payload} />
+          </ResizablePanel>
+        </ResizablePanelGroup>
+                {/* Mobile/Tablet actions */}
         <div className="flex items-center gap-2 lg:hidden">
-          <Button type="button">Create</Button>
+          <Button type="button" size='lg' className='btn-blue-gradient text-xl'>Create</Button>
           <Dialog>
             <DialogTrigger asChild>
-              <Button type="button" variant="secondary">Preview prescription</Button>
+              <Button type="button" variant="secondary" size='lg' className='text-xl'>Preview </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
@@ -46,25 +66,6 @@ export default function CreatePage() {
             </DialogContent>
           </Dialog>
         </div>
-
-        <ResizablePanelGroup direction="horizontal" className="gap-4">
-          <ResizablePanel defaultSize={60} minSize={40}>
-            <div className="space-y-6">
-              {section === 'basic' && <BasicForm />}
-              {section === 'chief' && <ChiefComplaintForm />}
-              {section === 'history' && <MedicalHistoryForm />}
-              {section === 'investigation' && <InvestigationForm />}
-              {section === 'medicine' && <MedicineForm />}
-            </div>
-          </ResizablePanel>
-          <ResizableHandle className="hidden lg:flex" />
-          <ResizablePanel defaultSize={40} minSize={30} className="hidden lg:block">
-            <div className="flex justify-end mb-3">
-              <Button type="button">Create</Button>
-            </div>
-            <PrescriptionPreview data={payload} />
-          </ResizablePanel>
-        </ResizablePanelGroup>
       </div>
     </AppLayout>
   );

@@ -8,6 +8,10 @@ import NotFound from "./pages/NotFound";
 import CreatePage from "./pages/Create";
 import { HelmetProvider } from "react-helmet-async";
 import { PrescriptionProvider } from "@/store/prescriptionStore";
+import Profile from "./pages/Profile";
+import Recent from "./pages/Recent";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
 
 const queryClient = new QueryClient();
 
@@ -22,6 +26,10 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/create" element={<CreatePage />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/recent" element={<Recent/>} />
+              <Route path="/login" element={<Login/>} />
+              <Route path="/signup" element={<Signup/>} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>

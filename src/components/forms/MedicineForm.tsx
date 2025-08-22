@@ -54,7 +54,7 @@ export function MedicineForm() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-2">
       <div>
         <Label htmlFor="med-search">Add Medicine</Label>
         <Input id="med-search" placeholder="Search medicine" value={q} onChange={(e) => setQ(e.target.value)} />

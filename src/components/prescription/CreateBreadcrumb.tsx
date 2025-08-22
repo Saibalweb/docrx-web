@@ -19,7 +19,7 @@ export function CreateBreadcrumb({ current, onChange }: { current: CreateSection
               <BreadcrumbLink asChild>
                 <button
                   type="button"
-                  className={`text-sm ${current === s.key ? 'text-primary font-medium' : ''}`}
+                  className={`text-lg ${current === s.key ? 'text-primary font-medium' : ''}`}
                   onClick={() => onChange(s.key)}
                 >
                   {s.label}

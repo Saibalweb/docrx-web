@@ -17,7 +17,7 @@ export function ChiefComplaintForm() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-2">
       <div>
         <Input
           placeholder="Please Enter Cheif Complaints"

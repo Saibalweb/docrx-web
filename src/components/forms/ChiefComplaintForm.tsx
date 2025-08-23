@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { usePrescription } from '@/store/prescriptionStore';
+import { usePrescription } from '@/hooks/usePrescription';
 
 const popular = ['Vomit', 'Fever', 'Cough'];
 

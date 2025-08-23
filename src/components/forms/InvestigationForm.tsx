@@ -1,7 +1,7 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { usePrescription } from '@/store/prescriptionStore';
+import { usePrescription } from '@/hooks/usePrescription';
 import { useState } from 'react';
 
 export function InvestigationForm() {

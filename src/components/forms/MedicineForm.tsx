@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Label } from '@/components/ui/label';
 import { Pencil, Trash2, Plus } from 'lucide-react';
 import { useDebounce } from '@/hooks/useDebounce';
-import { usePrescription } from '@/store/prescriptionStore';
+import { usePrescription } from '@/hooks/usePrescription';
 import type { MedicineItem } from '@/types/prescription';
 
 export function MedicineForm() {

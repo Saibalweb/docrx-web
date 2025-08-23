@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import type { CreateSection } from '@/types/prescription';
-import { usePrescription } from '@/store/prescriptionStore';
+import { usePrescription } from '@/hooks/usePrescription';
 import { Helmet } from 'react-helmet-async';
 
 export default function CreatePage() {

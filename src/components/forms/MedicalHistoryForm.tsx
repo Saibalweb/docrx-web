@@ -1,6 +1,6 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { usePrescription } from '@/store/prescriptionStore';
+import { usePrescription } from '@/hooks/usePrescription';
 
 export function MedicalHistoryForm() {
   const { payload, updateMedicalHistory } = usePrescription();

@@ -1,10 +1,11 @@
 import { configureStore } from '@reduxjs/toolkit';
 import prescriptionReducer from './prescriptionSlice';
+import authReducer from './authSlice';
 
 export const store = configureStore({
   reducer: {
     prescription: prescriptionReducer,
-    // Add other reducers here as your app grows
+    auth: authReducer,
   },
 });
 

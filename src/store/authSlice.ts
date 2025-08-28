@@ -19,8 +19,7 @@ const authSlice = createSlice({
       state.error = null;
     },
     logout: (state: AuthState) => {
-      state.isAuthenticated = false;
-      state.user = null;
+      state = initialAuthState;
     },
   },
 });

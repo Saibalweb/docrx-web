@@ -4,6 +4,7 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 const initialAuthState: AuthState = {
   isAuthenticated: false,
   user: null,
+  addresses: null,
   loading: false,
   error: null,
 };

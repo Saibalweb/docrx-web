@@ -12,8 +12,13 @@ export interface Address {
 
 export interface User {
   id: string;
-  name: string;
   email: string;
+  phone?: string;
+}
+export interface UserInfo {
+  id: string;
+  name: string;
+  supabase_id: string;
   isCompleted: boolean;
   degree: string;
   regNo: number;
@@ -26,6 +31,7 @@ export interface User {
 export interface AuthState {
   isAuthenticated: boolean;
   user: User | null;
+  userInfo: UserInfo | null;
   addresses?: Address[] | null;
   loading: boolean;
   error: string | null;

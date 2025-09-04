@@ -1,8 +1,8 @@
 export interface MedicineItem {
   name: string;
-  frequency: string; // e.g., 1-0-1
-  duration: string; // e.g., 1week
-  timing: string; // e.g., a/m
+  frequency: string; 
+  duration: string; 
+  timing: string;
   otherAdviseOnMedicine?: string;
 }
 

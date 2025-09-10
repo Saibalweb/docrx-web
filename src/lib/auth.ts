@@ -24,7 +24,6 @@ export const signUpUser = async (
       throw profileError;
     }
 
-    // Explicitly handle null profileData
     return {
       user,
       profile: doctor ? doctor[0] ?? null : null,

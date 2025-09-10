@@ -20,7 +20,6 @@ const Login = () => {
     console.log('handle email login');
   };
 
-  // Google login not implemented for custom backend
   const handleGoogleLogin = () => {
     toast({
       title: 'Not supported',

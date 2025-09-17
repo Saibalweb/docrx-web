@@ -36,7 +36,6 @@ export function AcademicDetailsForm() {
     otherDetails: '',
   });
 
-  // For search in dropdowns
   const [ugSearch, setUgSearch] = useState('');
   const [pgSearch, setPgSearch] = useState('');
   const [pgSpecSearch, setPgSpecSearch] = useState('');
@@ -56,7 +55,6 @@ export function AcademicDetailsForm() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(details));
   };
 
-  // Filter helpers
   const filterOptions = (options: any[], search: string) =>
     options.filter((o) => o.label.toLowerCase().includes(search.toLowerCase()) || o.name.toLowerCase().includes(search.toLowerCase()));
 

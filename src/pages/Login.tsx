@@ -7,6 +7,8 @@ import { Helmet } from 'react-helmet-async';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
 import { Toaster } from '@/components/ui/toaster';
+import { signInUser } from '@/lib/auth';
+import { login } from '@/store/authSlice';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -18,6 +20,10 @@ const Login = () => {
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     console.log('handle email login');
+    const {user,profile}= await signInUser(email, password);
+    if (user) {
+      login(user);
+    }
   };
 
   const handleGoogleLogin = () => {

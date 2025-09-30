@@ -20,11 +20,17 @@ const authSlice = createSlice({
       state.user = action.payload;
       state.error = null;
     },
+    addUserInfo: (state: AuthState, action:  PayloadAction<Partial<AuthState["userInfo"]>>) => {
+      state.userInfo = { ...state.userInfo, ...action.payload };
+    },
+    setAddresses: (state: AuthState, action: PayloadAction<Partial<AuthState["addresses"]>>) => {
+      state.addresses = { ...state.addresses, ...action.payload };
+    },
     logout: (state: AuthState) => {
       state = initialAuthState;
     },
   },
 });
 
-export const { login, logout } = authSlice.actions;
+export const { login, logout, addUserInfo, setAddresses } = authSlice.actions;
 export default authSlice.reducer;

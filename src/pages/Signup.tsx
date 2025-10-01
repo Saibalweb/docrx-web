@@ -7,6 +7,8 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { toast } from "@/components/ui/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import { Eye, EyeOff } from "lucide-react";
+import { signUpUser } from "@/lib/auth";
+import { login } from "@/store/authSlice";
 
 const Signup = () => {
   const [name, setName] = useState("");
@@ -20,7 +22,24 @@ const Signup = () => {
 
   const handleEmailSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('handle signup')
+    if(password !== confirmPassword){
+      toast({
+        title: "Error",
+        description: "Passwords do not match",
+        variant: "destructive",
+      });
+      return;
+    }
+    setLoading(true);
+    const {user,profile} = await signUpUser(name, email, password);
+    if(user){
+      toast({
+        title: "Success",
+        description: "Account created successfully. Please check your email to verify your account.",
+      });
+      login({id: user.id, email: user.email, phone: user.phone ?? undefined});
+      navigate("/login");
+    }
   };
 
   // Google signup not implemented for custom backend

@@ -44,11 +44,11 @@ const Signup = () => {
 
   // Google signup not implemented for custom backend
   const handleGoogleSignup = () => {
-    toast({
-      title: "Not supported",
-      description: "Google signup is not available.",
-      variant: "destructive",
-    });
+    // toast({
+    //   title: "Not supported",
+    //   description: "Google signup is not available.",
+    //   variant: "destructive",
+    // });
   };
 
   return (

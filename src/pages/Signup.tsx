@@ -31,14 +31,29 @@ const Signup = () => {
       return;
     }
     setLoading(true);
-    const {user,profile} = await signUpUser(name, email, password);
-    if(user){
+    console.log(name,email,password);
+    try {
+      const {user,profile} = await signUpUser(name, email, password);
+      if(user){
+        setLoading(false);
+        toast({
+          title: "Success",
+          description: "Account created successfully. Please check your email to verify your account.",
+        });
+        console.log(JSON.stringify(user,null,2));
+        login({id: user.id, email: user.email, phone: user.phone ?? undefined});
+        navigate("/login");
+      }
+    } catch (error) {
+      setLoading(false);
       toast({
-        title: "Success",
-        description: "Account created successfully. Please check your email to verify your account.",
+        title: "Error",
+        description: "An error occurred while creating your account.",
+        variant: "destructive",
       });
-      login({id: user.id, email: user.email, phone: user.phone ?? undefined});
-      navigate("/login");
+      console.error("Signup error:", error);
+    } finally {
+      setLoading(false);
     }
   };
 

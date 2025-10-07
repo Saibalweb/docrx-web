@@ -1,9 +1,9 @@
 import { supabase } from "./supabase";
 
 export const signUpUser = async (
+  name: string,
   email: string,
-  password: string,
-  name: string
+  password: string
 ) => {
   try {
     const { data, error } = await supabase.auth.signUp({
@@ -12,18 +12,21 @@ export const signUpUser = async (
     });
 
     const user = data?.user ?? null;
+    console.log("signUpUser user:", user, "error:", error);
     if (!user) {
       throw new Error("No user returned from signUp");
     }
-
+    const now = new Date().toISOString();
     const { data: doctor, error: profileError } = await supabase
       .from("doctor")
-      .insert([{ supabase_id: user.id, email, name }]);
+      .insert([
+        { supabase_id: user.id, email, name, created_at: now, updated_at: now },
+      ]);
 
     if (profileError) {
       throw profileError;
     }
-
+    console.log("doctor", JSON.stringify(doctor, null, 2));
     return {
       user,
       profile: doctor ? doctor[0] ?? null : null,
@@ -36,7 +39,7 @@ export const signInUser = async (email: string, password: string) => {
   try {
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
-      password
+      password,
     });
 
     const user = data?.user ?? null;

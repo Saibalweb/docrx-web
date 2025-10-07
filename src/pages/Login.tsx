@@ -10,6 +10,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { signInUser } from '@/lib/auth';
 import { addUserInfo, login } from '@/store/authSlice';
 import { add, set } from 'date-fns';
+import { json } from 'stream/consumers';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -25,7 +26,10 @@ const Login = () => {
     const {user, profile} = await signInUser(email, password);
     console.log('user', user, 'profile' , profile);
     if (user) {
-      // Ensure email property exists when calling login
+      toast({
+        title: "Success",
+        description: "Logged in successfully.",
+      });
       login({id: user.id, email: user.email, phone: user.phone ?? undefined});
     }
     if(profile){

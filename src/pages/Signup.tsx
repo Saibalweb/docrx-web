@@ -41,7 +41,6 @@ const Signup = () => {
           description: "Account created successfully. Please check your email to verify your account.",
         });
         console.log(JSON.stringify(user,null,2));
-        login({id: user.id, email: user.email, phone: user.phone ?? undefined});
         navigate("/login");
       }
     } catch (error) {

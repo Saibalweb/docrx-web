@@ -10,8 +10,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { signInUser } from "@/lib/auth";
 import { addUserInfo, login } from "@/store/authSlice";
 import { add, set } from "date-fns";
-import { json } from "stream/consumers";
-
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

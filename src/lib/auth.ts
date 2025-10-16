@@ -56,8 +56,6 @@ export const signInUser = async (email: string, password: string) => {
       throw profileError;
     }
     console.log(doctor);
-
-    // Explicitly handle null profileData
     return {
       user,
       profile: doctor ? doctor[0] ?? null : null,

@@ -44,6 +44,7 @@ const Signup = () => {
         navigate("/login");
       }
     } catch (error) {
+      console.log(error);
       setLoading(false);
       toast({
         title: "Error",

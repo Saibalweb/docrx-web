@@ -23,7 +23,7 @@ const Login = () => {
     try {
       const { user, profile } = await signInUser(email, password);
       console.log("user", user, "profile", profile);
-      if (user) {``
+      if (user) {
         toast({
           title: "Success",
           description: "Logged in successfully.",

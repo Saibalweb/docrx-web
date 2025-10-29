@@ -52,11 +52,6 @@ const Login = () => {
   };
 
   const handleGoogleLogin = () => {
-    // toast({
-    //   title: "Not supported",
-    //   description: "Google login is not available.",
-    //   variant: "destructive",
-    // });
   };
 
   return (

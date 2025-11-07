@@ -57,7 +57,6 @@ const Signup = () => {
     }
   };
 
-  // Google signup not implemented for custom backend
   const handleGoogleSignup = () => {
   };
 

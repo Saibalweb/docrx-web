@@ -84,7 +84,6 @@ export default function Profile() {
 }
 
 function DoctorDetailsPreview() {
-  // Fetch from localStorage for demo
   let academic = null;
   let addresses = null;
   try {

@@ -15,7 +15,7 @@ const Index = () => {
         <h1 className="text-4xl md:text-5xl font-bold tracking-tight">Welcome to DocRx</h1>
         <p className="text-lg text-muted-foreground">Create beautiful, structured prescriptions with a focused workflow and live preview.</p>
         <div className="flex gap-3 justify-center">
-          <NavLink to="/create"><Button size="lg">Start Creating</Button></NavLink>
+          <NavLink to="/create"><Button size="lg">Start </Button></NavLink>
         </div>
       </section>
     </AppLayout>

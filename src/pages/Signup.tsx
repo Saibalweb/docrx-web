@@ -34,6 +34,7 @@ const Signup = () => {
     console.log(name,email,password);
     try {
       const {user,profile} = await signUpUser(name, email, password);
+      console.log("User signed up:", user, profile);
       if(user){
         setLoading(false);
         toast({

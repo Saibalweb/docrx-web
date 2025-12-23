@@ -8,7 +8,6 @@ import { toast } from "@/components/ui/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import { Eye, EyeOff } from "lucide-react";
 import { signUpUser } from "@/lib/auth";
-import { login } from "@/store/authSlice";
 
 const Signup = () => {
   const [name, setName] = useState("");

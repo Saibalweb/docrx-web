@@ -27,7 +27,7 @@ const authSlice = createSlice({
       state.addresses = { ...state.addresses, ...action.payload };
     },
     logout: (state: AuthState) => {
-      state = initialAuthState;
+      return initialAuthState;
     },
   },
 });

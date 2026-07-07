@@ -1,21 +1,38 @@
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { supabase } from '@/lib/supabase';
-import { login, logout } from '@/store/authSlice';
+import { login, logout, addUserInfo } from '@/store/authSlice';
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const dispatch = useDispatch();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
         dispatch(login(session.user));
+        const { data: profile } = await supabase
+          .from("doctor")
+          .select("*")
+          .eq("supabase_id", session.user.id)
+          .maybeSingle();
+        if (profile) {
+          dispatch(addUserInfo(profile));
+        }
       }
     });
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
+      async (event, session) => {
         if (event === 'SIGNED_IN' && session) {
           dispatch(login(session.user));
+          const { data: profile } = await supabase
+            .from("doctor")
+            .select("*")
+            .eq("supabase_id", session.user.id)
+            .maybeSingle();
+          if (profile) {
+            dispatch(addUserInfo(profile));
+          }
         } else if (event === 'SIGNED_OUT') {
           dispatch(logout());
         }

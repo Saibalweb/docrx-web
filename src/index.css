@@ -8,51 +8,55 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 210 31% 95%; /* #F0F4F8 */
+    --foreground: 215 44% 12%; /* #111c2c */
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%; /* bg-white */
+    --card-foreground: 215 44% 12%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 215 44% 12%;
 
-    --primary: 200, 98%, 39%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 210 100% 28%; /* #00478d */
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --primary-container: 210 100% 36%; /* #005eb8 */
+    --primary-container-foreground: 0 0% 100%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --secondary: 205 100% 26%; /* #006688 */
+    --secondary-foreground: 0 0% 100%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --secondary-container: 198 98% 63%; /* #43c5fd */
+    --secondary-container-foreground: 200 100% 21%; /* #004f6b */
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --surface-container-low: 227 100% 97%; /* #f0f3ff */
+    --surface-container-high: 221 100% 93%; /* #dee8ff */
+    --surface-container-highest: 220 77% 92%; /* #d8e3fa */
+    --surface-container: 221 100% 95%; /* #e7eeff */
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --muted: 227 100% 97%;
+    --muted-foreground: 222 11% 29%;
 
-    --radius: 0.5rem;
+    --accent: 221 100% 95%;
+    --accent-foreground: 210 100% 28%;
 
-    --sidebar-background: 0 0% 98%;
+    --destructive: 0 76% 42%; /* #ba1a1a */
+    --destructive-foreground: 0 0% 100%;
 
-    --sidebar-foreground: 240 5.3% 26.1%;
+    --border: 227 15% 80%; /* #c2c6d4 - outline-variant */
+    --input: 227 15% 80%; /* #c2c6d4 - outline-variant */
+    --ring: 210 100% 36%; /* #005eb8 - primary-container */
 
-    --sidebar-primary: 240 5.9% 10%;
+    --radius: 0.75rem; /* rounded-xl */
 
-    --sidebar-primary-foreground: 0 0% 98%;
-
-    --sidebar-accent: 240 4.8% 95.9%;
-
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
-    --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 227 100% 97%; /* #f0f3ff */
+    --sidebar-foreground: 222 11% 29%;
+    --sidebar-primary: 210 100% 28%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 221 100% 93%;
+    --sidebar-accent-foreground: 210 100% 28%;
+    --sidebar-border: 227 15% 80%;
+    --sidebar-ring: 210 100% 36%;
   }
 
   .dark {

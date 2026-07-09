@@ -1,7 +1,9 @@
 import { Navigate, Outlet } from 'react-router-dom';
+import { useAppSelector } from '@/store/hooks';
 
 const isAuthenticated = () => {
-  return Boolean(localStorage.getItem('token'));
+  const { token } = useAppSelector((state) => state.auth);
+  return Boolean(token);
 };
 
 const PrivateRoute = () => {

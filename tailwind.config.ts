@@ -28,10 +28,25 @@ export default {
 					DEFAULT: 'hsl(var(--primary))',
 					foreground: 'hsl(var(--primary-foreground))'
 				},
+				'primary-container': {
+					DEFAULT: 'hsl(var(--primary-container))',
+					foreground: 'hsl(var(--primary-container-foreground))'
+				},
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
 					foreground: 'hsl(var(--secondary-foreground))'
 				},
+				'secondary-container': {
+					DEFAULT: 'hsl(var(--secondary-container))',
+					foreground: 'hsl(var(--secondary-container-foreground))'
+				},
+				'surface-container-low': 'hsl(var(--surface-container-low))',
+				'surface-container-high': 'hsl(var(--surface-container-high))',
+				'surface-container-highest': 'hsl(var(--surface-container-highest))',
+				'surface-container': 'hsl(var(--surface-container))',
+				'on-surface': 'hsl(var(--on-surface))',
+				'on-surface-variant': 'hsl(var(--on-surface-variant))',
+				'outline-variant': 'hsl(var(--outline-variant))',
 				destructive: {
 					DEFAULT: 'hsl(var(--destructive))',
 					foreground: 'hsl(var(--destructive-foreground))'

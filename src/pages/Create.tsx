@@ -1,4 +1,4 @@
-import AppLayout from '@/components/layout/AppLayout';
+
 import { CreateBreadcrumb } from '@/components/prescription/CreateBreadcrumb';
 import { PrescriptionPreview } from '@/components/prescription/PrescriptionPreview';
 import { BasicForm } from '@/components/forms/BasicForm';
@@ -20,7 +20,7 @@ export default function CreatePage() {
   const { payload, reset } = usePrescription();
 
   return (
-    <AppLayout>
+    <>
       <Helmet>
         <title>DocRx — Create Prescription</title>
         <meta name="description" content="Create medical prescriptions with DocRx" />
@@ -106,6 +106,6 @@ export default function CreatePage() {
           </Dialog>
         </div>
       </div>
-    </AppLayout>
+    </>
   );
 }

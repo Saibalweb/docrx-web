@@ -1,4 +1,4 @@
-import AppLayout from "@/components/layout/AppLayout";
+
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -17,7 +17,7 @@ export default function Profile() {
   const [section, setSection] = useState<Section>("basic");
 
   return (
-    <AppLayout>
+    <>
       <div className="space-y-4">
         <ProfileBreadcrumb
           current={section}
@@ -79,7 +79,7 @@ export default function Profile() {
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>
-    </AppLayout>
+    </>
   );
 }
 

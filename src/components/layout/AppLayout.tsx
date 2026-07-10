@@ -2,7 +2,6 @@ import { PropsWithChildren } from 'react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/navigation/AppSidebar';
 import { BottomBar } from '@/components/navigation/BottomBar';
-import { NavLink } from 'react-router-dom';
 
 export default function AppLayout({ children }: PropsWithChildren) {
   return (

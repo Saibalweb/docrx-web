@@ -1,11 +1,10 @@
-import AppLayout from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Helmet } from 'react-helmet-async';
 import { NavLink } from 'react-router-dom';
 
 const Index = () => {
   return (
-    <AppLayout>
+    <>
       <Helmet>
         <title>DocRx — Smart Prescription Builder</title>
         <meta name="description" content="DocRx helps doctors create prescriptions fast with live preview." />
@@ -18,7 +17,7 @@ const Index = () => {
           <NavLink to="/create"><Button size="lg">Start </Button></NavLink>
         </div>
       </section>
-    </AppLayout>
+    </>
   );
 };
 

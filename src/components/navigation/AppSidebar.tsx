@@ -1,10 +1,12 @@
 import { NavLink, useLocation } from "react-router-dom";
+import { useState } from "react";
 import {
   CirclePlus,
   History,
   LogOut,
   UserRound,
 } from "lucide-react";
+import { LogoutModal } from "./LogoutModal";
 import {
   Sidebar,
   SidebarContent,
@@ -21,9 +23,7 @@ import {
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { signOutUser } from "@/lib/auth";
-import { logout } from "@/store/authSlice";
+import { useAppSelector } from "@/store/hooks";
 
 const items = [
   { title: "Create", url: "/create", icon: CirclePlus },
@@ -37,9 +37,9 @@ export function AppSidebar() {
   const location = useLocation();
   const currentPath = location.pathname;
   
-  const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const userInfo = useAppSelector((state) => state.auth.userInfo);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const isCurrent = (path: string) =>
     currentPath === path || currentPath.startsWith(path + "/");
@@ -51,15 +51,6 @@ export function AppSidebar() {
       return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
     }
     return name.slice(0, 2).toUpperCase();
-  };
-
-  const handleLogout = async () => {
-    try {
-      await signOutUser();
-      dispatch(logout());
-    } catch (error) {
-      console.error("Logout failed:", error);
-    }
   };
 
   return (
@@ -147,7 +138,8 @@ export function AppSidebar() {
           </div>
         )}
         <div
-          onClick={handleLogout}
+          id="sidebar-logout-btn"
+          onClick={() => setShowLogoutModal(true)}
           className={cn(
             "flex items-center cursor-pointer hover:bg-destructive/10 text-destructive transition-all duration-200 rounded-md",
             collapsed ? "justify-center p-3 m-2" : "p-3 mx-4 mb-4 mt-1 gap-3"
@@ -157,6 +149,11 @@ export function AppSidebar() {
           {!collapsed && <span className="text-sm font-medium">Logout</span>}
         </div>
       </SidebarFooter>
+
+      <LogoutModal
+        open={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+      />
     </Sidebar>
   );
 }

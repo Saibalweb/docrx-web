@@ -28,7 +28,6 @@ export default function CreatePage() {
       </Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto p-1 py-14">
-        {/* Elegant Bento Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-outline-variant/30 pb-6 mb-4">
           <div>
             <h2 className="text-3xl font-extrabold text-on-surface tracking-tight animate-in fade-in slide-in-from-top-4 duration-300">New Prescription</h2>

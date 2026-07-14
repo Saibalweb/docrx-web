@@ -15,9 +15,55 @@ import { usePrescription } from '@/hooks/usePrescription';
 import { Helmet } from 'react-helmet-async';
 import { RefreshCw, Check } from 'lucide-react';
 
+import { useToast } from '@/hooks/use-toast';
+
 export default function CreatePage() {
   const [section, setSection] = useState<CreateSection>('basic');
   const { payload, reset } = usePrescription();
+  const { toast } = useToast();
+
+  const handleCreate = () => {
+    if (!payload.patientDetails.name?.trim()) {
+      toast({
+        title: 'Missing Patient Name',
+        description: 'Please enter patient name before creating the prescription.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const savedListRaw = localStorage.getItem('docrx_prescriptions');
+    const savedList = savedListRaw ? JSON.parse(savedListRaw) : [];
+
+    let nextNum = 88221;
+    if (savedList.length > 0) {
+      const nums = savedList
+        .map((p: any) => {
+          const match = p.id?.match(/\d+/);
+          return match ? parseInt(match[0], 10) : null;
+        })
+        .filter((n: any) => n !== null) as number[];
+      if (nums.length > 0) {
+        nextNum = Math.max(...nums) + 1;
+      }
+    }
+
+    const newPx = {
+      id: `PX-${nextNum}`,
+      createdAt: new Date().toISOString(),
+      payload: JSON.parse(JSON.stringify(payload)),
+    };
+
+    localStorage.setItem('docrx_prescriptions', JSON.stringify([newPx, ...savedList]));
+
+    toast({
+      title: 'Prescription Created',
+      description: `Prescription #${newPx.id} for ${payload.patientDetails.name} has been created.`,
+    });
+
+    reset();
+    setSection('basic');
+  };
 
   return (
     <>
@@ -45,6 +91,7 @@ export default function CreatePage() {
             </Button>
             <Button
               type="button"
+              onClick={handleCreate}
               className="px-6 h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all flex items-center gap-2"
             >
               <Check className="h-5 w-5" />
@@ -80,6 +127,7 @@ export default function CreatePage() {
         <div className="mb-14 flex items-center justify-between gap-3 lg:hidden pt-4 border-t border-outline-variant/30">
           <Button
             type="button"
+            onClick={handleCreate}
             className="flex-1 h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all"
           >
             Create Prescription

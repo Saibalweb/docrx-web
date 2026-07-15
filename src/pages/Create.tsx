@@ -99,12 +99,9 @@ export default function CreatePage() {
             </Button>
           </div>
         </div>
-
-        {/* Stepper Breadcrumb */}
         <CreateBreadcrumb current={section} onChange={setSection} />
 
         <ResizablePanelGroup direction="horizontal" className="gap-4">
-          {/* Form step Panel */}
           <ResizablePanel defaultSize={45} minSize={25}>
             <div className="space-y-6">
               {section === 'basic' && <BasicForm onNext={() => setSection('chief')} />}

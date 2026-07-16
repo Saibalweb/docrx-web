@@ -120,7 +120,6 @@ export default function CreatePage() {
           </ResizablePanel>
         </ResizablePanelGroup>
 
-        {/* Mobile/Tablet actions for layout responsive view */}
         <div className="mb-14 flex items-center justify-between gap-3 lg:hidden pt-4 border-t border-outline-variant/30">
           <Button
             type="button"

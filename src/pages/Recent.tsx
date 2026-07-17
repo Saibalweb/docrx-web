@@ -239,7 +239,6 @@ export default function RecentPage() {
         ) : (
           <div className="relative">
             <ResizablePanelGroup direction="horizontal" className="min-h-[600px] border border-outline-variant/40 rounded-xl overflow-hidden shadow-sm bg-white">
-              {/* Left Column: History list */}
               <ResizablePanel defaultSize={40} minSize={30}>
                 <div className="h-full flex flex-col bg-surface-container-low/20">
                   {/* Summary line */}

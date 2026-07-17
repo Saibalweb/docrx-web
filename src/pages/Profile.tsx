@@ -1,144 +1,666 @@
-
-import {
-  ResizablePanelGroup,
-  ResizablePanel,
-  ResizableHandle,
-} from "@/components/ui/resizable";
-import { ProfileBreadcrumb } from "@/components/prescription/ProfileBreadcrumb";
+import React, { useState, useEffect } from "react";
+import { Helmet } from "react-helmet-async";
+import { 
+  User, 
+  Mail, 
+  Phone, 
+  GraduationCap, 
+  MapPin, 
+  Edit3, 
+  Share2, 
+  CheckCircle,
+  Award,
+  Sparkles,
+  Map as MapIcon,
+  X,
+  Plus,
+  ShieldCheck,
+  Lock,
+  ExternalLink,
+  PlusCircle,
+  Briefcase
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { AcademicDetailsForm } from "@/components/forms/AcademicDetailsForm";
 import { AddressSection } from "@/components/forms/AddressSection";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import React, { useState } from "react";
 
-const sections = ["basic", "academic", "address"] as const;
-type Section = (typeof sections)[number];
+interface BasicDetails {
+  name: string;
+  email: string;
+  phone: string;
+  specialty: string;
+  regNo: string;
+}
+
+interface AcademicDetails {
+  degree: string;
+  specialisation: string;
+  specialisation_degree: string;
+  superSpecialisation: string;
+  superSpecialisation_degree: string;
+  otherDetails: string;
+}
+
+interface AddressItem {
+  streetName: string;
+  dispensaryName: string;
+  city: string;
+  state: string;
+  postal: string;
+  practiceDays: string[];
+  practiceHours: { startTime: string; endTime: string };
+}
+
+const DEFAULT_BASIC: BasicDetails = {
+  name: "Dr. Saibal Kole",
+  email: "saibal.kole@docryx.com",
+  phone: "+91 98765 43210",
+  specialty: "Senior Cardiologist & Surgeon",
+  regNo: "MC-992384",
+};
 
 export default function Profile() {
-  const [section, setSection] = useState<Section>("basic");
+  const { toast } = useToast();
+  
+  // States
+  const [basic, setBasic] = useState<BasicDetails>(DEFAULT_BASIC);
+  const [isEditingBasic, setIsEditingBasic] = useState(false);
+  const [tempBasic, setTempBasic] = useState<BasicDetails>(DEFAULT_BASIC);
+
+  // Dialog States
+  const [isVerificationOpen, setIsVerificationOpen] = useState(false);
+  const [verifyingField, setVerifyingField] = useState<"Email" | "Phone" | "">("");
+  const [isAcademicOpen, setIsAcademicOpen] = useState(false);
+  const [isAddressesOpen, setIsAddressesOpen] = useState(false);
+
+  // Loaded details
+  const [academicDetails, setAcademicDetails] = useState<AcademicDetails | null>(null);
+  const [addresses, setAddresses] = useState<AddressItem[]>([]);
+
+  // Load profile data from localStorage
+  const loadData = () => {
+    // Basic Details
+    const savedBasic = localStorage.getItem("docrx_doctor_basic_details");
+    if (savedBasic) {
+      try {
+        const parsed = JSON.parse(savedBasic);
+        setBasic(parsed);
+        setTempBasic(parsed);
+      } catch (e) {
+        console.error("Failed to parse basic details", e);
+      }
+    } else {
+      localStorage.setItem("docrx_doctor_basic_details", JSON.stringify(DEFAULT_BASIC));
+    }
+
+    // Academic Details
+    const savedAcademic = localStorage.getItem("docrx_academic_details");
+    if (savedAcademic) {
+      try {
+        setAcademicDetails(JSON.parse(savedAcademic));
+      } catch (e) {
+        console.error("Failed to parse academic details", e);
+      }
+    }
+
+    // Addresses
+    const savedAddresses = localStorage.getItem("docrx_address_list");
+    if (savedAddresses) {
+      try {
+        setAddresses(JSON.parse(savedAddresses));
+      } catch (e) {
+        console.error("Failed to parse addresses", e);
+      }
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  // Save basic details handler
+  const handleSaveBasic = (e: React.FormEvent) => {
+    e.preventDefault();
+    setBasic(tempBasic);
+    localStorage.setItem("docrx_doctor_basic_details", JSON.stringify(tempBasic));
+    setIsEditingBasic(false);
+    toast({
+      title: "Profile Updated",
+      description: "Your basic profile details have been saved successfully.",
+    });
+  };
+
+  // Trigger verification modal
+  const handleVerify = (field: "Email" | "Phone") => {
+    setVerifyingField(field);
+    setIsVerificationOpen(true);
+  };
+
+  // Proceed with verification mock
+  const handleProceedVerification = () => {
+    setIsVerificationOpen(false);
+    toast({
+      title: "Verification Sent",
+      description: `A secure OTP verification code has been sent to your new ${verifyingField.toLowerCase()}.`,
+    });
+  };
+
+  // Share profile
+  const handleShare = () => {
+    navigator.clipboard.writeText(window.location.href);
+    toast({
+      title: "Link Copied",
+      description: "Doctor profile link has been copied to your clipboard.",
+    });
+  };
 
   return (
     <>
-      <div className="space-y-4">
-        <ProfileBreadcrumb
-          current={section}
-          onChange={(s) => setSection(s as Section)}
-        />
-        <ResizablePanelGroup direction="horizontal" className="gap-4">
-          <ResizablePanel defaultSize={60} minSize={40}>
-            <div className="space-y-6">
-              {section === "basic" && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Doctor Basic Details</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {/* You can add a BasicForm for doctor if needed */}
-                    <div className="text-muted-foreground">
-                      Basic details section (add fields as needed)
+      <Helmet>
+        <title>{`${basic.name} - DocRx Profile`}</title>
+        <meta name="description" content="View and update doctor credentials, qualifications, and active practice addresses." />
+        <link rel="canonical" href="/profile" />
+      </Helmet>
+
+      <div className="max-w-6xl mx-auto py-10 px-4 md:px-6 space-y-8 animate-in fade-in slide-in-from-top-4 duration-300">
+        
+        {/* Page Title Header */}
+        <div className="flex items-center gap-3 border-b border-outline-variant/30 pb-6">
+          <h2 className="text-3xl font-extrabold text-on-surface tracking-tight">Profile</h2>
+        </div>
+
+        {/* 1. Profile Header Card */}
+        <section className="bg-white border border-outline-variant rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 md:gap-8 relative overflow-hidden shadow-sm">
+          {/* Atmospheric gradient background glow */}
+          <div className="absolute -right-24 -top-24 w-80 h-80 bg-primary/5 blur-3xl rounded-full pointer-events-none"></div>
+          
+          <div className="relative group shrink-0">
+            <div className="w-28 h-28 md:w-32 md:h-32 rounded-full border-4 border-white shadow-md overflow-hidden relative">
+              <img 
+                className="w-full h-full object-cover" 
+                alt="Doctor headshot" 
+                src="https://lh3.googleusercontent.com/aida-public/AB6AXuBTRlnj0rFExGFjkUCgLgKUOm76WU1pGYEnfzgBf286fRv6vMbEqc1lrbAzy-LD7kdyzvZZqOZ8zUCYYLRgNn3Z39GmO-8NrzEniwlmW46sYPx_m1M8Cb5y3G-sUmOePWiarstU0pAGN4qFEPvzdSqI7NeTe2iPJfzdR2DUXxSlZx4X4sy9Q48BedVCA1AJS9L2QYgZcqL5r1Sv3rw5XlfaCFoJha480dquP6hSdmJanC3hcG6Qdy2Kxg"
+              />
+            </div>
+            <button 
+              onClick={() => toast({ title: "Edit Photo", description: "Photo upload is disabled in demo mode." })}
+              className="absolute bottom-1 right-1 bg-primary text-white p-2 rounded-full shadow-lg hover:scale-105 active:scale-95 transition-all"
+            >
+              <Edit3 className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex-grow text-center md:text-left space-y-3">
+            <div>
+              <h3 className="text-2xl md:text-3xl font-extrabold text-on-surface font-manrope">{basic.name}</h3>
+              <p className="text-sm font-semibold text-on-surface-variant mt-1">
+                {basic.specialty} <span className="text-outline mx-1.5">•</span> Reg: {basic.regNo}
+              </p>
+            </div>
+            
+            <div className="flex flex-wrap gap-2 justify-center md:justify-start pt-1">
+              <span className="px-3 py-1 bg-surface-container-low text-primary text-xs font-bold rounded-full border border-outline-variant/30">
+                {academicDetails?.specialisation_degree || "MD (Cardiology)"}
+              </span>
+              <span className="px-3 py-1 bg-surface-container-low text-primary text-xs font-bold rounded-full border border-outline-variant/30">
+                Fellow of Heart Institute
+              </span>
+              <span className="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full flex items-center gap-1 border border-emerald-100 shadow-sm">
+                <ShieldCheck className="h-3.5 w-3.5 fill-emerald-100" />
+                Verified Specialist
+              </span>
+            </div>
+          </div>
+
+          <div className="shrink-0 flex gap-2 w-full md:w-auto justify-center">
+            <Button 
+              onClick={handleShare}
+              className="px-5 h-11 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-sm transition-all flex items-center gap-2 w-full md:w-auto justify-center"
+            >
+              <Share2 className="h-4 w-4" />
+              Share Profile
+            </Button>
+          </div>
+        </section>
+
+        {/* 2. Grid Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 items-start">
+          
+          {/* LEFT COLUMN: Basic & Academic Details */}
+          <div className="lg:col-span-7 space-y-6 md:space-y-8">
+            
+            {/* Basic Details Card */}
+            <div className="bg-white border border-outline-variant rounded-2xl p-6 shadow-sm">
+              <div className="flex items-center justify-between border-b border-outline-variant/30 pb-4 mb-6">
+                <h4 className="text-lg font-bold text-primary flex items-center gap-2">
+                  <User className="h-5 w-5 text-primary shrink-0" />
+                  Basic Details
+                </h4>
+                {!isEditingBasic ? (
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setIsEditingBasic(true)}
+                    className="h-9 border-primary text-primary hover:bg-primary/5 font-bold rounded-lg text-xs"
+                  >
+                    Edit Info
+                  </Button>
+                ) : (
+                  <div className="flex gap-2">
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => {
+                        setTempBasic(basic);
+                        setIsEditingBasic(false);
+                      }}
+                      className="h-9 font-bold rounded-lg text-xs"
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      size="sm"
+                      onClick={handleSaveBasic}
+                      className="h-9 bg-primary hover:bg-primary-container text-white font-bold rounded-lg text-xs"
+                    >
+                      Save
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {isEditingBasic ? (
+                <form onSubmit={handleSaveBasic} className="space-y-4">
+                  <div className="space-y-1">
+                    <Label htmlFor="edit-name" className="text-xs font-bold text-on-surface-variant">Full Name</Label>
+                    <Input 
+                      id="edit-name"
+                      value={tempBasic.name} 
+                      onChange={(e) => setTempBasic({...tempBasic, name: e.target.value})}
+                      className="h-11 border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <Label htmlFor="edit-specialty" className="text-xs font-bold text-on-surface-variant">Speciality</Label>
+                      <Input 
+                        id="edit-specialty"
+                        value={tempBasic.specialty} 
+                        onChange={(e) => setTempBasic({...tempBasic, specialty: e.target.value})}
+                        className="h-11 border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg"
+                      />
                     </div>
-                  </CardContent>
-                </Card>
-              )}
-              {section === "academic" && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Academic Details</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <AcademicDetailsForm />
-                  </CardContent>
-                </Card>
-              )}
-              {section === "address" && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Address</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <AddressSection />
-                  </CardContent>
-                </Card>
+                    <div className="space-y-1">
+                      <Label htmlFor="edit-reg" className="text-xs font-bold text-on-surface-variant">Registration No.</Label>
+                      <Input 
+                        id="edit-reg"
+                        value={tempBasic.regNo} 
+                        onChange={(e) => setTempBasic({...tempBasic, regNo: e.target.value})}
+                        className="h-11 border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg"
+                      />
+                    </div>
+                  </div>
+                </form>
+              ) : (
+                <div className="space-y-5">
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-on-surface-variant">Full Name</Label>
+                    <Input 
+                      disabled 
+                      value={basic.name} 
+                      className="h-11 bg-surface-container-low border-outline-variant rounded-lg text-on-surface cursor-not-allowed font-medium"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-on-surface-variant">Email ID</Label>
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <Input 
+                          disabled 
+                          value={basic.email} 
+                          className="h-11 bg-surface-container-low border-outline-variant rounded-lg text-on-surface cursor-not-allowed pl-4 pr-24 font-medium"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50/50 px-2 py-0.5 rounded border border-emerald-100 uppercase tracking-wide">
+                          Verified
+                        </span>
+                      </div>
+                      <Button 
+                        variant="outline"
+                        onClick={() => handleVerify("Email")}
+                        className="h-11 border-primary text-primary hover:bg-primary/5 font-bold rounded-lg px-4"
+                      >
+                        Edit
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-on-surface-variant">Phone Number</Label>
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <Input 
+                          disabled 
+                          value={basic.phone} 
+                          className="h-11 bg-surface-container-low border-outline-variant rounded-lg text-on-surface cursor-not-allowed pl-4 pr-24 font-medium"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50/50 px-2 py-0.5 rounded border border-emerald-100 uppercase tracking-wide">
+                          Verified
+                        </span>
+                      </div>
+                      <Button 
+                        variant="outline"
+                        onClick={() => handleVerify("Phone")}
+                        className="h-11 border-primary text-primary hover:bg-primary/5 font-bold rounded-lg px-4"
+                      >
+                        Edit
+                      </Button>
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
-          </ResizablePanel>
-          <ResizableHandle className="hidden lg:flex" />
-          <ResizablePanel
-            defaultSize={40}
-            minSize={30}
-            className="hidden lg:block"
-          >
-            <Card>
-              <CardHeader>
-                <CardTitle>Doctor Details</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {/* Doctor details preview, can fetch from localStorage or context */}
-                <DoctorDetailsPreview />
-              </CardContent>
-            </Card>
-          </ResizablePanel>
-        </ResizablePanelGroup>
-      </div>
-    </>
-  );
-}
 
-function DoctorDetailsPreview() {
-  let academic = null;
-  let addresses = null;
-  try {
-    academic = JSON.parse(
-      localStorage.getItem("docrx_academic_details") || "null"
-    );
-    addresses = JSON.parse(
-      localStorage.getItem("docrx_address_list") || "null"
-    );
-  } catch {}
-  return (
-    <div className="space-y-4">
-      <div>
-        <div className="font-semibold">Academic Details</div>
-        {academic ? (
-          <ul className="text-sm list-disc ml-4">
-            <li>Degree: {academic.degree}</li>
-            <li>
-              Specialisation: {academic.specialisation} (
-              {academic.specialisation_degree})
-            </li>
-            <li>
-              Super Specialisation: {academic.superSpecialisation} (
-              {academic.superSpecialisation_degree})
-            </li>
-            <li>Other: {academic.otherDetails}</li>
-          </ul>
-        ) : (
-          <div className="text-muted-foreground">
-            No academic details saved.
+            {/* Academic Details Card */}
+            <div className="bg-white border border-outline-variant rounded-2xl p-6 shadow-sm">
+              <div className="flex items-center justify-between border-b border-outline-variant/30 pb-4 mb-6">
+                <h4 className="text-lg font-bold text-primary flex items-center gap-2">
+                  <GraduationCap className="h-5 w-5 text-primary shrink-0" />
+                  Academic Details
+                </h4>
+                <Button 
+                  variant="link" 
+                  onClick={() => setIsAcademicOpen(true)}
+                  className="text-primary hover:underline font-bold text-xs p-0 flex items-center gap-1"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Manage Details
+                </Button>
+              </div>
+
+              {/* Dynamic Academic List */}
+              <div className="space-y-4">
+                {academicDetails ? (
+                  <div className="space-y-4">
+                    {/* Saved details */}
+                    {academicDetails.degree && (
+                      <div className="flex items-start gap-4 p-4 border border-outline-variant/40 rounded-xl hover:border-primary/20 transition-all bg-surface-container-low/10">
+                        <div className="p-2.5 bg-primary/5 text-primary rounded-xl shrink-0">
+                          <Award className="h-5 w-5" />
+                        </div>
+                        <div className="space-y-0.5">
+                          <p className="font-bold text-on-surface text-base">
+                            {academicDetails.degree}
+                          </p>
+                          {academicDetails.otherDetails && (
+                            <p className="text-sm text-on-surface-variant">
+                              {academicDetails.otherDetails}
+                            </p>
+                          )}
+                          <p className="text-xs text-outline font-medium">UG Qualification</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {(academicDetails.specialisation || academicDetails.specialisation_degree) && (
+                      <div className="flex items-start gap-4 p-4 border border-outline-variant/40 rounded-xl hover:border-primary/20 transition-all bg-surface-container-low/10">
+                        <div className="p-2.5 bg-primary/5 text-primary rounded-xl shrink-0">
+                          <Sparkles className="h-5 w-5" />
+                        </div>
+                        <div className="space-y-0.5">
+                          <p className="font-bold text-on-surface text-base">
+                            {academicDetails.specialisation_degree || "PG Degree"}
+                            {academicDetails.specialisation && ` - ${academicDetails.specialisation}`}
+                          </p>
+                          <p className="text-xs text-outline font-medium">Post Graduate Qualification</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {(academicDetails.superSpecialisation || academicDetails.superSpecialisation_degree) && (
+                      <div className="flex items-start gap-4 p-4 border border-outline-variant/40 rounded-xl hover:border-primary/20 transition-all bg-surface-container-low/10">
+                        <div className="p-2.5 bg-primary/5 text-primary rounded-xl shrink-0">
+                          <ShieldCheck className="h-5 w-5 text-primary" />
+                        </div>
+                        <div className="space-y-0.5">
+                          <p className="font-bold text-on-surface text-base">
+                            {academicDetails.superSpecialisation_degree || "Super Speciality"}
+                            {academicDetails.superSpecialisation && ` - ${academicDetails.superSpecialisation}`}
+                          </p>
+                          <p className="text-xs text-outline font-medium">Super Specialisation</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  // Default Mock Academic Details (matching screen mockup)
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-4 p-4 border border-outline-variant/40 rounded-xl hover:border-primary/20 transition-all bg-surface-container-low/10">
+                      <div className="p-2.5 bg-primary/5 text-primary rounded-xl shrink-0">
+                        <Award className="h-5 w-5" />
+                      </div>
+                      <div className="space-y-0.5">
+                        <p className="font-bold text-on-surface text-base">MD - Cardiology</p>
+                        <p className="text-sm text-on-surface-variant">All India Institute of Medical Sciences (AIIMS)</p>
+                        <p className="text-xs text-outline font-medium">2008 - 2011</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-4 p-4 border border-outline-variant/40 rounded-xl hover:border-primary/20 transition-all bg-surface-container-low/10">
+                      <div className="p-2.5 bg-primary/5 text-primary rounded-xl shrink-0">
+                        <Award className="h-5 w-5" />
+                      </div>
+                      <div className="space-y-0.5">
+                        <p className="font-bold text-on-surface text-base">MBBS</p>
+                        <p className="text-sm text-on-surface-variant">Kolkata Medical College</p>
+                        <p className="text-xs text-outline font-medium">2002 - 2007</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-        )}
-      </div>
-      <div>
-        <div className="font-semibold">Addresses</div>
-        {Array.isArray(addresses) && addresses.length > 0 ? (
-          <ul className="text-sm space-y-2">
-            {addresses.map((a: any, i: number) => (
-              <li key={i} className="border rounded p-2">
-                <div className="font-medium">{a.dispensaryName}</div>
-                <div>
-                  {a.streetName}, {a.city}, {a.state}-{a.postal}
+
+          {/* RIGHT COLUMN: Addresses & Profile Completeness */}
+          <div className="lg:col-span-5 space-y-6">
+            
+            {/* Addresses Card */}
+            <div className="bg-white border border-outline-variant rounded-2xl p-6 shadow-sm space-y-5">
+              <div className="flex items-center justify-between border-b border-outline-variant/30 pb-4">
+                <h4 className="text-lg font-bold text-primary flex items-center gap-2">
+                  <MapPin className="h-5 w-5 text-primary shrink-0" />
+                  Addresses
+                </h4>
+                <Button 
+                  variant="link" 
+                  onClick={() => setIsAddressesOpen(true)}
+                  className="text-primary hover:underline font-bold text-xs p-0 flex items-center gap-1"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Manage
+                </Button>
+              </div>
+
+              {/* Dynamic / Mock Addresses */}
+              <div className="space-y-4">
+                {addresses.length > 0 ? (
+                  addresses.map((addr, i) => (
+                    <div key={i} className="p-4 bg-surface-container-low/20 rounded-xl border border-outline-variant/30 relative hover:border-primary/20 transition-all">
+                      <span className={`absolute top-4 right-4 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wide ${
+                        i === 0 ? "bg-primary text-white" : "bg-surface-container text-on-surface-variant"
+                      }`}>
+                        {i === 0 ? "Primary Clinic" : "Dispensary"}
+                      </span>
+                      <p className="font-bold text-on-surface text-base mt-2">{addr.dispensaryName}</p>
+                      <p className="text-sm text-on-surface-variant mt-1.5 leading-relaxed">
+                        {addr.streetName},<br />
+                        {addr.city}, {addr.state} - {addr.postal}
+                      </p>
+                      <div className="mt-3 flex items-center justify-between text-xs text-outline font-semibold">
+                        <span>Days: {addr.practiceDays?.join(", ") || "All days"}</span>
+                        <span>{addr.practiceHours?.startTime && `${addr.practiceHours.startTime} - ${addr.practiceHours.endTime}`}</span>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  // Default mock addresses (matching screen mockup)
+                  <div className="space-y-4">
+                    <div className="p-4 bg-surface-container-low/20 rounded-xl border border-outline-variant/30 relative hover:border-primary/20 transition-all">
+                      <span className="absolute top-4 right-4 text-[10px] font-bold bg-primary text-white px-2 py-0.5 rounded uppercase tracking-wide">
+                        Primary Clinic
+                      </span>
+                      <p className="font-bold text-on-surface text-base mt-2">City Heart Center</p>
+                      <p className="text-sm text-on-surface-variant mt-1.5 leading-relaxed">
+                        12/B Modern Health Complex,<br />
+                        Park Street Area, Kolkata - 700016<br />
+                        West Bengal, India
+                      </p>
+                    </div>
+
+                    <div className="p-4 bg-surface-container-low/20 rounded-xl border border-outline-variant/30 relative opacity-70 hover:opacity-100 hover:border-primary/20 transition-all">
+                      <span className="absolute top-4 right-4 text-[10px] font-bold bg-surface-container text-on-surface-variant px-2 py-0.5 rounded uppercase tracking-wide">
+                        Residence
+                      </span>
+                      <p className="font-bold text-on-surface text-base mt-2">Skyview Apartments</p>
+                      <p className="text-sm text-on-surface-variant mt-1.5 leading-relaxed">
+                        New Town, Action Area I<br />
+                        Kolkata - 700156
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Bouncing Map Indicator graphic (matching mockup) */}
+                <div className="w-full h-40 rounded-xl overflow-hidden border border-outline-variant shadow-inner mt-4 relative">
+                  <div className="w-full h-full bg-surface-container flex items-center justify-center overflow-hidden">
+                    <div 
+                      className="absolute inset-0 opacity-25" 
+                      style={{ 
+                        backgroundImage: "radial-gradient(#00478d 1px, transparent 1px)", 
+                        backgroundSize: "20px 20px" 
+                      }}
+                    ></div>
+                    <div className="z-10 flex flex-col items-center gap-1.5">
+                      <MapIcon className="h-10 w-10 text-primary animate-pulse" />
+                      <span className="text-xs font-bold text-primary">Kolkata, India</span>
+                    </div>
+                    {/* Bouncing Map pin effect */}
+                    <div className="absolute top-[40%] left-[53%] -translate-x-1/2 -translate-y-1/2">
+                      <MapPin className="h-8 w-8 text-destructive fill-destructive/20 animate-bounce" />
+                    </div>
+                  </div>
                 </div>
-                <div>Days: {a.practiceDays?.join(" ")}</div>
-                <div>
-                  Hours: {a.practiceHours?.startTime} -{" "}
-                  {a.practiceHours?.endTime}
+              </div>
+            </div>
+
+            {/* Profile Completeness Card */}
+            <div className="p-6 bg-primary text-white rounded-2xl shadow-md space-y-4 relative overflow-hidden">
+              <div className="absolute -left-10 -bottom-10 w-40 h-40 bg-white/5 blur-xl rounded-full pointer-events-none"></div>
+              
+              <div className="space-y-1">
+                <span className="text-[10px] uppercase font-bold tracking-wider opacity-85">Clinical Standing</span>
+                <h5 className="text-lg font-bold flex items-center gap-2">
+                  Profile Completeness
+                </h5>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div className="flex-grow bg-white/20 h-2.5 rounded-full overflow-hidden">
+                  <div className="bg-secondary-container h-full w-[85%] transition-all duration-1000"></div>
                 </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="text-muted-foreground">No addresses saved.</div>
-        )}
+                <span className="font-extrabold text-xl text-secondary-container">85%</span>
+              </div>
+              
+              <p className="text-xs leading-relaxed text-white/80">
+                Add clinical awards to reach 100% and gain a "Top Rated" practitioner badge.
+              </p>
+              
+              <Button 
+                onClick={() => toast({ title: "Clinical Awards", description: "Awards module will be available in the next release." })}
+                className="w-full h-11 bg-white text-primary hover:bg-white/95 font-bold rounded-xl shadow-sm transition-colors text-sm"
+              >
+                Update Now
+              </Button>
+            </div>
+            
+          </div>
+
+        </div>
+
       </div>
-    </div>
+
+      {/* Verification Modal Dialog (triggers on email/phone change) */}
+      <Dialog open={isVerificationOpen} onOpenChange={setIsVerificationOpen}>
+        <DialogContent className="max-w-md bg-white border border-outline-variant rounded-2xl p-6 md:p-8 shadow-2xl">
+          <DialogHeader className="flex flex-col items-center text-center">
+            <div className="w-16 h-16 bg-red-50 text-destructive rounded-full flex items-center justify-center mb-4 border border-red-100 shadow-sm">
+              <Lock className="h-8 w-8 text-destructive" />
+            </div>
+            <DialogTitle className="text-2xl font-extrabold text-on-surface">
+              Re-verification Required
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="text-center space-y-6 mt-2">
+            <p className="text-sm font-medium text-on-surface-variant leading-relaxed">
+              To change your <span className="font-bold text-primary">{verifyingField}</span>, we need to send a secure verification code for your protection.
+            </p>
+            
+            <div className="flex flex-col gap-2.5">
+              <Button 
+                onClick={handleProceedVerification}
+                className="w-full h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+              >
+                Proceed with Verification
+              </Button>
+              <Button 
+                variant="ghost" 
+                onClick={() => setIsVerificationOpen(false)}
+                className="w-full h-12 text-on-surface-variant hover:bg-surface-container-high rounded-xl font-bold transition-all"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Academic Details Management Dialog */}
+      <Dialog open={isAcademicOpen} onOpenChange={(open) => {
+        setIsAcademicOpen(open);
+        if (!open) loadData(); // Reload details on close
+      }}>
+        <DialogContent className="max-w-xl bg-white border border-outline-variant rounded-2xl p-6 overflow-y-auto max-h-[90vh]">
+          <DialogHeader className="border-b border-outline-variant/30 pb-3 mb-4">
+            <DialogTitle className="text-xl font-bold text-primary flex items-center gap-2">
+              <GraduationCap className="h-6 w-6 text-primary" />
+              Manage Academic Details
+            </DialogTitle>
+          </DialogHeader>
+          <AcademicDetailsForm />
+        </DialogContent>
+      </Dialog>
+
+      {/* Address Section Management Dialog */}
+      <Dialog open={isAddressesOpen} onOpenChange={(open) => {
+        setIsAddressesOpen(open);
+        if (!open) loadData(); // Reload details on close
+      }}>
+        <DialogContent className="max-w-xl bg-white border border-outline-variant rounded-2xl p-6 overflow-y-auto max-h-[90vh]">
+          <DialogHeader className="border-b border-outline-variant/30 pb-3 mb-4">
+            <DialogTitle className="text-xl font-bold text-primary flex items-center gap-2">
+              <MapPin className="h-6 w-6 text-primary" />
+              Manage Practice Addresses
+            </DialogTitle>
+          </DialogHeader>
+          <AddressSection />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

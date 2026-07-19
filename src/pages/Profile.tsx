@@ -2,23 +2,16 @@ import React, { useState, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { 
   User, 
-  Mail, 
-  Phone, 
   GraduationCap, 
   MapPin, 
   Edit3, 
   Share2, 
-  CheckCircle,
   Award,
   Sparkles,
   Map as MapIcon,
-  X,
   Plus,
   ShieldCheck,
   Lock,
-  ExternalLink,
-  PlusCircle,
-  Briefcase
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";

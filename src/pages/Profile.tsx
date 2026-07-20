@@ -74,7 +74,6 @@ export default function Profile() {
   const [academicDetails, setAcademicDetails] = useState<AcademicDetails | null>(null);
   const [addresses, setAddresses] = useState<AddressItem[]>([]);
 
-  // Load profile data from localStorage
   const loadData = () => {
     // Basic Details
     const savedBasic = localStorage.getItem("docrx_doctor_basic_details");

@@ -70,7 +70,6 @@ export default function Profile() {
   const [isAcademicOpen, setIsAcademicOpen] = useState(false);
   const [isAddressesOpen, setIsAddressesOpen] = useState(false);
 
-  // Loaded details
   const [academicDetails, setAcademicDetails] = useState<AcademicDetails | null>(null);
   const [addresses, setAddresses] = useState<AddressItem[]>([]);
 

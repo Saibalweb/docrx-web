@@ -18,6 +18,7 @@ import { useState, useEffect } from "react";
 import { useAppSelector } from "./store/hooks";
 import { supabase } from "./lib/supabase";
 import AppLayout from "./components/layout/AppLayout";
+import Home from "./pages/Home";
 
 const queryClient = new QueryClient();
 
@@ -69,7 +70,7 @@ const PublicRoute = ({ children }: { children: React.ReactNode }) => {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   return <>{children}</>;
@@ -91,10 +92,11 @@ const App = () => (
 
                 {/* Protected routes — AppLayout applied once via ProtectedRoute */}
                 <Route element={<ProtectedRoute />}>
-                  <Route path="/" element={<Index />} />
+                  {/* <Route path="/" element={<Index />} /> */}
                   <Route path="/create" element={<CreatePage />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/recent" element={<Recent />} />
+                  <Route path="/" element={<Home />} />
                 </Route>
                 
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

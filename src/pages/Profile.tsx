@@ -20,6 +20,14 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { AcademicDetailsForm } from "@/components/forms/AcademicDetailsForm";
 import { AddressSection } from "@/components/forms/AddressSection";
+import { useAppSelector, useAppDispatch } from "@/store/hooks";
+import { addUserInfo } from "@/store/authSlice";
+import { 
+  getProfileBySupabaseId, 
+  updateProfile, 
+  getAddressesByDoctorId, 
+  addAddress 
+} from "@/services/profileService";
 
 interface BasicDetails {
   name: string;
@@ -58,86 +66,231 @@ const DEFAULT_BASIC: BasicDetails = {
 
 export default function Profile() {
   const { toast } = useToast();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector((state) => state.auth.user);
   
   // States
   const [basic, setBasic] = useState<BasicDetails>(DEFAULT_BASIC);
   const [isEditingBasic, setIsEditingBasic] = useState(false);
   const [tempBasic, setTempBasic] = useState<BasicDetails>(DEFAULT_BASIC);
+  const [doctorId, setDoctorId] = useState<number | null>(null);
 
   // Dialog States
   const [isVerificationOpen, setIsVerificationOpen] = useState(false);
   const [verifyingField, setVerifyingField] = useState<"Email" | "Phone" | "">("");
+  const [verificationInput, setVerificationInput] = useState("");
   const [isAcademicOpen, setIsAcademicOpen] = useState(false);
   const [isAddressesOpen, setIsAddressesOpen] = useState(false);
 
   const [academicDetails, setAcademicDetails] = useState<AcademicDetails | null>(null);
   const [addresses, setAddresses] = useState<AddressItem[]>([]);
 
-  const loadData = () => {
-    // Basic Details
-    const savedBasic = localStorage.getItem("docrx_doctor_basic_details");
-    if (savedBasic) {
-      try {
-        const parsed = JSON.parse(savedBasic);
-        setBasic(parsed);
-        setTempBasic(parsed);
-      } catch (e) {
-        console.error("Failed to parse basic details", e);
-      }
-    } else {
-      localStorage.setItem("docrx_doctor_basic_details", JSON.stringify(DEFAULT_BASIC));
-    }
+  const loadData = async () => {
+    if (!user?.id) return;
+    try {
+      const profile = await getProfileBySupabaseId(user.id);
+      if (profile) {
+        setDoctorId(profile.id);
+        
+        const loadedBasic = {
+          name: profile.name || "",
+          email: profile.email || "",
+          phone: profile.phone || "",
+          specialty: profile.specialty || "",
+          regNo: profile.reg_no || "",
+        };
+        setBasic(loadedBasic);
+        setTempBasic(loadedBasic);
 
-    // Academic Details
-    const savedAcademic = localStorage.getItem("docrx_academic_details");
-    if (savedAcademic) {
-      try {
-        setAcademicDetails(JSON.parse(savedAcademic));
-      } catch (e) {
-        console.error("Failed to parse academic details", e);
-      }
-    }
+        setAcademicDetails({
+          degree: profile.degree || "",
+          specialisation: profile.specialisation || "",
+          specialisation_degree: profile.specialistaion_degree || "",
+          superSpecialisation: profile.super_specialisation || "",
+          superSpecialisation_degree: profile.super_specialisation_degree || "",
+          otherDetails: profile.other_details || "",
+        });
 
-    // Addresses
-    const savedAddresses = localStorage.getItem("docrx_address_list");
-    if (savedAddresses) {
-      try {
-        setAddresses(JSON.parse(savedAddresses));
-      } catch (e) {
-        console.error("Failed to parse addresses", e);
+        // Sync to Redux
+        dispatch(addUserInfo(profile));
+
+        // Load addresses
+        const dbAddresses = await getAddressesByDoctorId(profile.id);
+        setAddresses(dbAddresses.map(addr => ({
+          streetName: addr.streetName || "",
+          dispensaryName: addr.dispensaryName || "",
+          city: addr.city || "",
+          state: addr.state || "",
+          postal: addr.postal || "",
+          practiceDays: addr.practiceDays || [],
+          practiceHours: {
+            startTime: addr.startTime || "",
+            endTime: addr.endTime || ""
+          }
+        })));
       }
+    } catch (e) {
+      console.error("Failed to load doctor profile from database", e);
     }
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    if (user?.id) {
+      loadData();
+    }
+  }, [user?.id]);
 
   // Save basic details handler
-  const handleSaveBasic = (e: React.FormEvent) => {
+  const handleSaveBasic = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBasic(tempBasic);
-    localStorage.setItem("docrx_doctor_basic_details", JSON.stringify(tempBasic));
-    setIsEditingBasic(false);
-    toast({
-      title: "Profile Updated",
-      description: "Your basic profile details have been saved successfully.",
-    });
+    if (!user?.id) return;
+    try {
+      const updatedProfile = await updateProfile(user.id, {
+        name: tempBasic.name,
+        specialty: tempBasic.specialty,
+        reg_no: tempBasic.regNo,
+      });
+
+      setBasic(tempBasic);
+      setIsEditingBasic(false);
+      dispatch(addUserInfo(updatedProfile));
+      
+      toast({
+        title: "Profile Updated",
+        description: "Your basic profile details have been saved successfully.",
+      });
+    } catch (err) {
+      console.error("Failed to save profile basic details", err);
+      toast({
+        title: "Update Failed",
+        description: "Could not save details to the server.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleSaveAcademic = async (details: AcademicDetails) => {
+    if (!user?.id) return;
+    try {
+      const updatedProfile = await updateProfile(user.id, {
+        degree: details.degree,
+        specialisation: details.specialisation,
+        specialistaion_degree: details.specialisation_degree,
+        super_specialisation: details.superSpecialisation,
+        super_specialisation_degree: details.superSpecialisation_degree,
+        other_details: details.otherDetails
+      });
+
+      setAcademicDetails(details);
+      dispatch(addUserInfo(updatedProfile));
+
+      toast({
+        title: "Academic Details Saved",
+        description: "Your academic credentials have been updated successfully.",
+      });
+      setIsAcademicOpen(false);
+    } catch (err) {
+      console.error("Failed to save academic details", err);
+      toast({
+        title: "Failed to Save",
+        description: "Could not save academic credentials.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleSaveAddress = async (newAddr: AddressItem) => {
+    if (!doctorId) {
+      toast({
+        title: "Error adding address",
+        description: "Doctor profile is not loaded yet.",
+        variant: "destructive"
+      });
+      return;
+    }
+    try {
+      await addAddress({
+        doctor_id: doctorId,
+        streetName: newAddr.streetName,
+        dispensaryName: newAddr.dispensaryName,
+        city: newAddr.city,
+        state: newAddr.state,
+        postal: newAddr.postal,
+        practiceDays: newAddr.practiceDays,
+        startTime: newAddr.practiceHours.startTime,
+        endTime: newAddr.practiceHours.endTime,
+      });
+
+      // Refresh addresses
+      const dbAddresses = await getAddressesByDoctorId(doctorId);
+      setAddresses(dbAddresses.map(addr => ({
+        streetName: addr.streetName || "",
+        dispensaryName: addr.dispensaryName || "",
+        city: addr.city || "",
+        state: addr.state || "",
+        postal: addr.postal || "",
+        practiceDays: addr.practiceDays || [],
+        practiceHours: {
+          startTime: addr.startTime || "",
+          endTime: addr.endTime || ""
+        }
+      })));
+
+      toast({
+        title: "Address Added",
+        description: "New practice location has been saved successfully.",
+      });
+      setIsAddressesOpen(false);
+    } catch (err) {
+      console.error("Failed to add address", err);
+      toast({
+        title: "Failed to Add Address",
+        description: "Could not save address to database.",
+        variant: "destructive"
+      });
+    }
   };
 
   // Trigger verification modal
   const handleVerify = (field: "Email" | "Phone") => {
     setVerifyingField(field);
+    setVerificationInput(field === "Email" ? basic.email : basic.phone);
     setIsVerificationOpen(true);
   };
 
-  // Proceed with verification mock
-  const handleProceedVerification = () => {
-    setIsVerificationOpen(false);
-    toast({
-      title: "Verification Sent",
-      description: `A secure OTP verification code has been sent to your new ${verifyingField.toLowerCase()}.`,
-    });
+  // Proceed with verification
+  const handleProceedVerification = async () => {
+    if (!user?.id || !verifyingField) return;
+    try {
+      const fieldKey = verifyingField === "Email" ? "email" : "phone";
+      const updatedProfile = await updateProfile(user.id, {
+        [fieldKey]: verificationInput
+      });
+
+      setBasic(prev => ({
+        ...prev,
+        [fieldKey]: verificationInput
+      }));
+      setTempBasic(prev => ({
+        ...prev,
+        [fieldKey]: verificationInput
+      }));
+
+      dispatch(addUserInfo(updatedProfile));
+      setIsVerificationOpen(false);
+      
+      toast({
+        title: "Profile Updated",
+        description: `Your ${verifyingField.toLowerCase()} has been updated successfully.`,
+      });
+    } catch (err) {
+      console.error(err);
+      toast({
+        title: "Update Failed",
+        description: `Could not update your ${verifyingField.toLowerCase()}.`,
+        variant: "destructive"
+      });
+    }
   };
 
   // Share profile
@@ -593,39 +746,51 @@ export default function Profile() {
               <Lock className="h-8 w-8 text-destructive" />
             </div>
             <DialogTitle className="text-2xl font-extrabold text-on-surface">
-              Re-verification Required
+              Update {verifyingField}
             </DialogTitle>
           </DialogHeader>
           
-          <div className="text-center space-y-6 mt-2">
-            <p className="text-sm font-medium text-on-surface-variant leading-relaxed">
-              To change your <span className="font-bold text-primary">{verifyingField}</span>, we need to send a secure verification code for your protection.
+          <div className="space-y-6 mt-2">
+            <p className="text-sm font-medium text-center text-on-surface-variant leading-relaxed">
+              Enter your new <span className="font-bold text-primary">{verifyingField.toLowerCase()}</span> details to update your profile.
             </p>
-            
-            <div className="flex flex-col gap-2.5">
-              <Button 
-                onClick={handleProceedVerification}
-                className="w-full h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
-              >
-                Proceed with Verification
-              </Button>
-              <Button 
-                variant="ghost" 
-                onClick={() => setIsVerificationOpen(false)}
-                className="w-full h-12 text-on-surface-variant hover:bg-surface-container-high rounded-xl font-bold transition-all"
-              >
-                Cancel
-              </Button>
+
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <Label htmlFor="verification-input" className="text-xs font-bold text-on-surface-variant">New {verifyingField}</Label>
+                <Input
+                  id="verification-input"
+                  type={verifyingField === "Email" ? "email" : "text"}
+                  value={verificationInput}
+                  onChange={(e) => setVerificationInput(e.target.value)}
+                  placeholder={`e.g. ${verifyingField === "Email" ? "doctor@docryx.com" : "+91 98765 43210"}`}
+                  className="h-11 border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg"
+                />
+              </div>
+              
+              <div className="flex flex-col gap-2.5 pt-2">
+                <Button 
+                  onClick={handleProceedVerification}
+                  disabled={!verificationInput.trim()}
+                  className="w-full h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+                >
+                  Verify & Save
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  onClick={() => setIsVerificationOpen(false)}
+                  className="w-full h-12 text-on-surface-variant hover:bg-surface-container-high rounded-xl font-bold transition-all"
+                >
+                  Cancel
+                </Button>
+              </div>
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
       {/* Academic Details Management Dialog */}
-      <Dialog open={isAcademicOpen} onOpenChange={(open) => {
-        setIsAcademicOpen(open);
-        if (!open) loadData(); // Reload details on close
-      }}>
+      <Dialog open={isAcademicOpen} onOpenChange={setIsAcademicOpen}>
         <DialogContent className="max-w-xl bg-white border border-outline-variant rounded-2xl p-6 overflow-y-auto max-h-[90vh]">
           <DialogHeader className="border-b border-outline-variant/30 pb-3 mb-4">
             <DialogTitle className="text-xl font-bold text-primary flex items-center gap-2">
@@ -633,15 +798,12 @@ export default function Profile() {
               Manage Academic Details
             </DialogTitle>
           </DialogHeader>
-          <AcademicDetailsForm />
+          <AcademicDetailsForm initialDetails={academicDetails} onSave={handleSaveAcademic} />
         </DialogContent>
       </Dialog>
 
       {/* Address Section Management Dialog */}
-      <Dialog open={isAddressesOpen} onOpenChange={(open) => {
-        setIsAddressesOpen(open);
-        if (!open) loadData(); // Reload details on close
-      }}>
+      <Dialog open={isAddressesOpen} onOpenChange={setIsAddressesOpen}>
         <DialogContent className="max-w-xl bg-white border border-outline-variant rounded-2xl p-6 overflow-y-auto max-h-[90vh]">
           <DialogHeader className="border-b border-outline-variant/30 pb-3 mb-4">
             <DialogTitle className="text-xl font-bold text-primary flex items-center gap-2">
@@ -649,7 +811,7 @@ export default function Profile() {
               Manage Practice Addresses
             </DialogTitle>
           </DialogHeader>
-          <AddressSection />
+          <AddressSection addresses={addresses} onAddAddress={handleSaveAddress} />
         </DialogContent>
       </Dialog>
     </>

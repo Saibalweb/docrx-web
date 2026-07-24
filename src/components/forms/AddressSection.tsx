@@ -19,12 +19,16 @@ interface AddressItem {
   practiceHours: PracticeHours;
 }
 
-const STORAGE_KEY = 'docrx_address_list';
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
-export function AddressSection() {
-  const [addresses, setAddresses] = useState<AddressItem[]>([]);
+interface AddressSectionProps {
+  addresses: AddressItem[];
+  onAddAddress: (address: AddressItem) => Promise<void> | void;
+}
+
+export function AddressSection({ addresses, onAddAddress }: AddressSectionProps) {
   const [showForm, setShowForm] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<AddressItem>({
     streetName: '',
     dispensaryName: '',
@@ -34,11 +38,6 @@ export function AddressSection() {
     practiceDays: [],
     practiceHours: { startTime: '', endTime: '' },
   });
-
-  useEffect(() => {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) setAddresses(JSON.parse(raw));
-  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -63,20 +62,25 @@ export function AddressSection() {
     });
   };
 
-  const handleAdd = () => {
-    const updated = [...addresses, form];
-    setAddresses(updated);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    setForm({
-      streetName: '',
-      dispensaryName: '',
-      city: '',
-      state: '',
-      postal: '',
-      practiceDays: [],
-      practiceHours: { startTime: '', endTime: '' },
-    });
-    setShowForm(false);
+  const handleAdd = async () => {
+    setAdding(true);
+    try {
+      await onAddAddress(form);
+      setForm({
+        streetName: '',
+        dispensaryName: '',
+        city: '',
+        state: '',
+        postal: '',
+        practiceDays: [],
+        practiceHours: { startTime: '', endTime: '' },
+      });
+      setShowForm(false);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setAdding(false);
+    }
   };
 
   return (
@@ -114,7 +118,9 @@ export function AddressSection() {
             <span className="self-center">-</span>
             <Input name="endTime" value={form.practiceHours.endTime} onChange={handleHoursChange} placeholder="End Time e.g. 4.00 pm" />
           </div>
-          <Button type="button" onClick={handleAdd} className="mt-2">Add</Button>
+          <Button type="button" onClick={handleAdd} disabled={adding} className="mt-2">
+            {adding ? 'Adding...' : 'Add'}
+          </Button>
         </div>
       )}
       <div className="space-y-4">

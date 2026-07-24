@@ -24,9 +24,12 @@ interface AcademicDetails {
   otherDetails: string;
 }
 
-const STORAGE_KEY = 'docrx_academic_details';
+interface AcademicDetailsFormProps {
+  initialDetails: AcademicDetails | null;
+  onSave: (details: AcademicDetails) => Promise<void> | void;
+}
 
-export function AcademicDetailsForm() {
+export function AcademicDetailsForm({ initialDetails, onSave }: AcademicDetailsFormProps) {
   const [details, setDetails] = useState<AcademicDetails>({
     degree: '',
     specialisation: '',
@@ -41,18 +44,27 @@ export function AcademicDetailsForm() {
   const [pgSpecSearch, setPgSpecSearch] = useState('');
   const [ssDegreeSearch, setSsDegreeSearch] = useState('');
   const [ssSpecSearch, setSsSpecSearch] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) setDetails(JSON.parse(raw));
-  }, []);
+    if (initialDetails) {
+      setDetails(initialDetails);
+    }
+  }, [initialDetails]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setDetails({ ...details, [e.target.name]: e.target.value });
   };
 
-  const handleSave = () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(details));
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await onSave(details);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const filterOptions = (options: any[], search: string) =>
@@ -149,7 +161,9 @@ export function AcademicDetailsForm() {
         <Label htmlFor="otherDetails">Other Details</Label>
         <Input id="otherDetails" name="otherDetails" placeholder="e.g. Gold Medal" value={details.otherDetails} onChange={handleChange} />
       </div>
-      <Button type="button" onClick={handleSave} className="mt-2">Save Info</Button>
+      <Button type="button" onClick={handleSave} disabled={saving} className="mt-2">
+        {saving ? 'Saving...' : 'Save Info'}
+      </Button>
     </div>
   );
 }

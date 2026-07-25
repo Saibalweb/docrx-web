@@ -7,22 +7,60 @@ import { MedicalHistoryForm } from '@/components/forms/MedicalHistoryForm';
 import { InvestigationForm } from '@/components/forms/InvestigationForm';
 import { MedicineForm } from '@/components/forms/MedicineForm';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import type { CreateSection } from '@/types/prescription';
 import { usePrescription } from '@/hooks/usePrescription';
 import { Helmet } from 'react-helmet-async';
-import { RefreshCw, Check } from 'lucide-react';
-
+import { RefreshCw, Check, MapPin, ChevronDown, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAppSelector } from '@/store/hooks';
+import { getAddressesByDoctorId, type DBAddressItem } from '@/services/profileService';
+import { savePrescriptionTransaction } from '@/services/prescriptionService';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export default function CreatePage() {
   const [section, setSection] = useState<CreateSection>('basic');
-  const { payload, reset } = usePrescription();
+  const { payload, reset, updatePrescribe } = usePrescription();
   const { toast } = useToast();
+  const doctorInfo = useAppSelector((state) => state.auth.userInfo);
 
-  const handleCreate = () => {
+  const [addresses, setAddresses] = useState<DBAddressItem[]>([]);
+  const [selectedAddress, setSelectedAddress] = useState<DBAddressItem | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // Load doctor's addresses and auto-select the first one
+  useEffect(() => {
+    if (doctorInfo?.id) {
+      getAddressesByDoctorId(doctorInfo.id).then((addrs) => {
+        setAddresses(addrs);
+        if (addrs.length > 0) {
+          const first = addrs[0];
+          setSelectedAddress(first);
+          updatePrescribe({
+            doctorChamberAddressId: first.id,
+            doctorChamberAddress: `${first.dispensaryName}, ${first.streetName}, ${first.city}`,
+          });
+        }
+      });
+    }
+  }, [doctorInfo?.id]);
+
+  const handleSelectAddress = (addr: DBAddressItem) => {
+    setSelectedAddress(addr);
+    updatePrescribe({
+      doctorChamberAddressId: addr.id,
+      doctorChamberAddress: `${addr.dispensaryName}, ${addr.streetName}, ${addr.city}`,
+    });
+  };
+
+  const handleCreate = async () => {
     if (!payload.patientDetails.name?.trim()) {
       toast({
         title: 'Missing Patient Name',
@@ -31,38 +69,58 @@ export default function CreatePage() {
       });
       return;
     }
-
-    const savedListRaw = localStorage.getItem('docrx_prescriptions');
-    const savedList = savedListRaw ? JSON.parse(savedListRaw) : [];
-
-    let nextNum = 88221;
-    if (savedList.length > 0) {
-      const nums = savedList
-        .map((p: any) => {
-          const match = p.id?.match(/\d+/);
-          return match ? parseInt(match[0], 10) : null;
-        })
-        .filter((n: any) => n !== null) as number[];
-      if (nums.length > 0) {
-        nextNum = Math.max(...nums) + 1;
-      }
+    if (!payload.patientDetails.age) {
+      toast({
+        title: 'Missing Patient Age',
+        description: 'Please enter the patient age.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (!payload.patientDetails.gender) {
+      toast({
+        title: 'Missing Gender',
+        description: 'Please select patient gender.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (!doctorInfo?.id) {
+      toast({
+        title: 'Not Authenticated',
+        description: 'Please log in again.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (!selectedAddress) {
+      toast({
+        title: 'No Chamber Selected',
+        description: 'Please add a chamber address in your profile first.',
+        variant: 'destructive',
+      });
+      return;
     }
 
-    const newPx = {
-      id: `PX-${nextNum}`,
-      createdAt: new Date().toISOString(),
-      payload: JSON.parse(JSON.stringify(payload)),
-    };
-
-    localStorage.setItem('docrx_prescriptions', JSON.stringify([newPx, ...savedList]));
-
-    toast({
-      title: 'Prescription Created',
-      description: `Prescription #${newPx.id} for ${payload.patientDetails.name} has been created.`,
-    });
-
-    reset();
-    setSection('basic');
+    setSaving(true);
+    try {
+      const prescriptionId = await savePrescriptionTransaction(doctorInfo.id, payload);
+      toast({
+        title: 'Prescription Saved',
+        description: `Prescription #${prescriptionId} for ${payload.patientDetails.name} has been saved successfully.`,
+      });
+      reset();
+      setSection('basic');
+    } catch (err: any) {
+      console.error('Failed to save prescription:', err);
+      toast({
+        title: 'Save Failed',
+        description: err?.message || 'An error occurred while saving the prescription.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -78,12 +136,54 @@ export default function CreatePage() {
           <div>
             <h2 className="text-3xl font-extrabold text-on-surface tracking-tight animate-in fade-in slide-in-from-top-4 duration-300">New Prescription</h2>
             <p className="text-sm font-medium text-on-surface-variant mt-1">Create and manage digital prescriptions for patients.</p>
+
+            {/* Chamber Address Selector */}
+            {selectedAddress && (
+              <div className="mt-3 flex items-center gap-2">
+                <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
+                <span className="text-xs font-semibold text-on-surface-variant">
+                  {selectedAddress.dispensaryName}, {selectedAddress.streetName}, {selectedAddress.city}
+                </span>
+                {addresses.length > 1 && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="flex items-center gap-1 text-xs text-primary font-bold hover:underline ml-1"
+                        id="change-chamber-btn"
+                      >
+                        Change <ChevronDown className="h-3 w-3" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="min-w-[240px]">
+                      {addresses.map((addr) => (
+                        <DropdownMenuItem
+                          key={addr.id}
+                          onClick={() => handleSelectAddress(addr)}
+                          className={`flex flex-col items-start gap-0.5 cursor-pointer ${selectedAddress.id === addr.id ? 'bg-primary/5 text-primary font-bold' : ''}`}
+                        >
+                          <span className="font-semibold">{addr.dispensaryName}</span>
+                          <span className="text-xs text-on-surface-variant">{addr.streetName}, {addr.city}, {addr.state}</span>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
+            )}
+            {addresses.length === 0 && doctorInfo?.id && (
+              <p className="mt-2 text-xs text-amber-600 font-semibold">
+                ⚠ No chamber address found. Please add one in your Profile.
+              </p>
+            )}
           </div>
+
           <div className="flex gap-3">
             <Button
               type="button"
               variant="outline"
               onClick={reset}
+              disabled={saving}
               className="px-5 h-12 border-outline-variant hover:bg-surface-container-low text-on-surface-variant font-bold rounded-xl transition-all flex items-center gap-2 bg-white"
             >
               <RefreshCw className="h-4 w-4" />
@@ -92,10 +192,20 @@ export default function CreatePage() {
             <Button
               type="button"
               onClick={handleCreate}
+              disabled={saving}
               className="px-6 h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all flex items-center gap-2"
             >
-              <Check className="h-5 w-5" />
-              Create Prescription
+              {saving ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Check className="h-5 w-5" />
+                  Create Prescription
+                </>
+              )}
             </Button>
           </div>
         </div>
@@ -116,7 +226,7 @@ export default function CreatePage() {
 
           {/* Desktop Preview Panel */}
           <ResizablePanel defaultSize={55} minSize={25} className="hidden lg:block">
-            <PrescriptionPreview data={payload} />
+            <PrescriptionPreview data={payload} selectedAddress={selectedAddress} />
           </ResizablePanel>
         </ResizablePanelGroup>
 
@@ -124,9 +234,10 @@ export default function CreatePage() {
           <Button
             type="button"
             onClick={handleCreate}
+            disabled={saving}
             className="flex-1 h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all"
           >
-            Create Prescription
+            {saving ? 'Saving...' : 'Create Prescription'}
           </Button>
           <Dialog className="mb-18">
             <DialogTrigger asChild>
@@ -143,7 +254,7 @@ export default function CreatePage() {
                 <DialogTitle className="text-lg font-bold text-primary">Prescription Live Preview</DialogTitle>
               </DialogHeader>
               <div className="max-h-[75vh] overflow-y-auto pr-1">
-                <PrescriptionPreview data={payload} />
+                <PrescriptionPreview data={payload} selectedAddress={selectedAddress} />
               </div>
             </DialogContent>
           </Dialog>

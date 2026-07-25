@@ -4,14 +4,60 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePrescription } from '@/hooks/usePrescription';
 import { PatientDetails } from '@/types/prescription';
-import { ArrowRight, UserPlus } from 'lucide-react';
+import { ArrowRight, UserPlus, Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useAppSelector } from '@/store/hooks';
+import { findPatientByMobile } from '@/services/prescriptionService';
 
 interface BasicFormProps {
   onNext?: () => void;
 }
 
 export function BasicForm({ onNext }: BasicFormProps) {
-  const { payload, updatePatient } = usePrescription();
+  const { payload, updatePatient, updateMedicalHistory } = usePrescription();
+  const doctorInfo = useAppSelector((state) => state.auth.userInfo);
+  const [searching, setSearching] = useState(false);
+  const [foundPatient, setFoundPatient] = useState<string | null>(null);
+
+  useEffect(() => {
+    const mobileStr = String(payload.patientDetails.MobileNo || '');
+    if (mobileStr.length === 10 && doctorInfo?.id) {
+      const searchPatient = async () => {
+        setSearching(true);
+        try {
+          const res = await findPatientByMobile(doctorInfo.id, mobileStr);
+          if (res) {
+            updatePatient({
+              id: res.patient.id,
+              name: res.patient.name,
+              age: res.patient.age,
+              weight: res.patient.weight || undefined,
+              gender: res.patient.gender,
+            });
+            if (res.medicalHistory) {
+              updateMedicalHistory(res.medicalHistory);
+            }
+            setFoundPatient(res.patient.name);
+          } else {
+            if (payload.patientDetails.id) {
+              updatePatient({ id: undefined });
+            }
+            setFoundPatient(null);
+          }
+        } catch (e) {
+          console.error(e);
+        } finally {
+          setSearching(false);
+        }
+      };
+      searchPatient();
+    } else {
+      if (payload.patientDetails.id && mobileStr.length < 10) {
+        updatePatient({ id: undefined });
+      }
+      setFoundPatient(null);
+    }
+  }, [payload.patientDetails.MobileNo, doctorInfo?.id]);
 
   function handleNumericInput(field: string) {
     return (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -134,8 +180,26 @@ export function BasicForm({ onNext }: BasicFormProps) {
               value={getNumericValue(payload.patientDetails.MobileNo)}
               onChange={handleNumericInput('MobileNo')}
             />
+            {searching && (
+              <span className="absolute right-4 top-1/2 -translate-y-1/2">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              </span>
+            )}
           </div>
+          {foundPatient && (
+            <div className="mt-2 flex items-center gap-2 bg-green-50 border border-green-200 text-green-700 rounded-lg px-3 py-2 text-xs font-semibold animate-in fade-in slide-in-from-top-2 duration-200">
+              <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
+              Existing patient loaded: <span className="font-bold">{foundPatient}</span>
+            </div>
+          )}
+          {!foundPatient && !searching && String(payload.patientDetails.MobileNo || '').length === 10 && (
+            <div className="mt-2 flex items-center gap-2 bg-blue-50 border border-blue-200 text-blue-700 rounded-lg px-3 py-2 text-xs font-semibold animate-in fade-in slide-in-from-top-2 duration-200">
+              <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0" />
+              New patient — will be created on save
+            </div>
+          )}
         </div>
+
 
         {onNext && (
           <div className="pt-4 border-t border-outline-variant/30">

@@ -1,8 +1,14 @@
 import { Card, CardContent } from '@/components/ui/card';
 import type { PrescriptionPayload } from '@/types/prescription';
+import type { DBAddressItem } from '@/services/profileService';
 import { Calendar, ClipboardList, Eye, HeartPulse, Pill, TestTubes } from 'lucide-react';
 
-export function PrescriptionPreview({ data }: { data: PrescriptionPayload }) {
+interface PrescriptionPreviewProps {
+  data: PrescriptionPayload;
+  selectedAddress?: DBAddressItem | null;
+}
+
+export function PrescriptionPreview({ data, selectedAddress }: PrescriptionPreviewProps) {
   const p = data;
 
   // Format current date
@@ -158,9 +164,15 @@ export function PrescriptionPreview({ data }: { data: PrescriptionPayload }) {
         {/* Signature Block Footer */}
         <div className="pt-6 border-t border-outline-variant/30 flex justify-between items-end text-[10px] text-on-surface-variant">
           <div>
-            <p className="font-bold">Central City Hospital</p>
-            <p className="font-medium text-outline">Suite 204, MedCity Tower</p>
-            <p className="font-medium text-outline">Phone: +91 98765 43210</p>
+            {selectedAddress ? (
+              <>
+                <p className="font-bold">{selectedAddress.dispensaryName}</p>
+                <p className="font-medium text-outline">{selectedAddress.streetName}, {selectedAddress.city}</p>
+                <p className="font-medium text-outline">{selectedAddress.state} — {selectedAddress.postal}</p>
+              </>
+            ) : (
+              <p className="font-medium text-outline italic">No chamber address selected</p>
+            )}
           </div>
           <div className="text-center w-32">
             <div className="h-[1px] bg-outline-variant w-full mb-1"></div>

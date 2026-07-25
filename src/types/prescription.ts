@@ -16,6 +16,7 @@ export interface MedicalHistory {
 }
 
 export interface PatientDetails {
+  id?: number; // DB primary key
   name?: string;
   age?: number;
   weight?: number;
@@ -25,6 +26,7 @@ export interface PatientDetails {
 }
 
 export interface PrescribePatient {
+  doctorChamberAddressId?: number; // DB primary key for selected address
   doctorChamberAddress?: string;
   investigationDone?: string[];
   investigationNeeded?: string[];

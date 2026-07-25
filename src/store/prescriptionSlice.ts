@@ -15,6 +15,7 @@ const loadState = (): PrescriptionPayload => {
 
 const initialState: PrescriptionPayload = {
   patientDetails: {
+    id: undefined,
     name: '',
     age: undefined,
     weight: undefined,
@@ -23,6 +24,7 @@ const initialState: PrescriptionPayload = {
     medicalHistory: {},
   },
   prescribePatient: {
+    doctorChamberAddressId: undefined,
     doctorChamberAddress: '',
     investigationDone: [],
     investigationNeeded: [],

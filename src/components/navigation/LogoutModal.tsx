@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { LogOut, ShieldAlert } from "lucide-react";
 import { signOutUser } from "@/lib/auth";
-import { logout } from "@/store/authSlice";
-import { useAppDispatch } from "@/store/hooks";
 
 interface LogoutModalProps {
   open: boolean;
@@ -10,7 +8,6 @@ interface LogoutModalProps {
 }
 
 export function LogoutModal({ open, onClose }: LogoutModalProps) {
-  const dispatch = useAppDispatch();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Reset state whenever the modal opens
@@ -36,7 +33,6 @@ export function LogoutModal({ open, onClose }: LogoutModalProps) {
     setIsLoggingOut(true);
     try {
       await signOutUser();
-      dispatch(logout());
     } catch (error) {
       console.error("Logout failed:", error);
       setIsLoggingOut(false);
@@ -97,7 +93,7 @@ export function LogoutModal({ open, onClose }: LogoutModalProps) {
                   id="logout-modal-title"
                   className="text-lg font-semibold text-foreground"
                 >
-                  Sign out of DocRx?
+                  Logout of DocRx?
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
                   You'll be securely signed out of your session. Any unsaved
@@ -127,7 +123,7 @@ export function LogoutModal({ open, onClose }: LogoutModalProps) {
                 className="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-destructive hover:bg-destructive/90 active:scale-[0.97] transition-all duration-150 shadow-sm flex items-center justify-center gap-2"
               >
                 <LogOut className="h-4 w-4" />
-                Sign Out
+                Logout
               </button>
             </div>
           </>

@@ -28,16 +28,13 @@ const Login = () => {
           title: "Success",
           description: "Logged in successfully.",
         });
-        login({
-          id: user.id,
-          email: user.email,
-          phone: user.phone ?? undefined,
-        });
+        navigate("/");
       }else{
-        throw new Error("No user returned");
-      }
-      if (profile) {
-        addUserInfo(profile);
+        toast({
+          title: "Error",
+          description: "Please enter valid credentials.",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       toast({

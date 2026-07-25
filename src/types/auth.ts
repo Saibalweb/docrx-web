@@ -29,6 +29,7 @@ export interface UserInfo {
   other_details?: string;
 }
 export interface AuthState {
+  initialized: boolean;   // true after AuthProvider's first getSession() call resolves
   isAuthenticated: boolean;
   user: User | null;
   userInfo: UserInfo | null;

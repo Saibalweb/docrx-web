@@ -14,9 +14,7 @@ import Recent from "./pages/Recent";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import { AuthProvider } from "./components/auth/AuthProvider";
-import { useState, useEffect } from "react";
 import { useAppSelector } from "./store/hooks";
-import { supabase } from "./lib/supabase";
 import AppLayout from "./components/layout/AppLayout";
 import Home from "./pages/Home";
 
@@ -24,15 +22,10 @@ const queryClient = new QueryClient();
 
 const ProtectedRoute = () => {
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
-  const [loading, setLoading] = useState(true);
+  const initialized = useAppSelector((state) => state.auth.initialized);
 
-  useEffect(() => {
-    supabase.auth.getSession().then(() => {
-      setLoading(false);
-    });
-  }, []);
-
-  if (loading) {
+  // Wait for AuthProvider to finish its first getSession() call
+  if (!initialized) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
@@ -53,15 +46,10 @@ const ProtectedRoute = () => {
 
 const PublicRoute = ({ children }: { children: React.ReactNode }) => {
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
-  const [loading, setLoading] = useState(true);
+  const initialized = useAppSelector((state) => state.auth.initialized);
 
-  useEffect(() => {
-    supabase.auth.getSession().then(() => {
-      setLoading(false);
-    });
-  }, []);
-
-  if (loading) {
+  // Wait for AuthProvider to finish its first getSession() call
+  if (!initialized) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>

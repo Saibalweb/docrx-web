@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { supabase } from '@/lib/supabase';
-import { login, logout, addUserInfo } from '@/store/authSlice';
+import { login, logout, addUserInfo, setInitialized } from '@/store/authSlice';
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const dispatch = useDispatch();
@@ -9,7 +9,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
-        dispatch(login(session.user));
+        dispatch(login(session.user));  // login also sets initialized: true
         const { data: profile } = await supabase
           .from("doctor")
           .select("*")
@@ -18,6 +18,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         if (profile) {
           dispatch(addUserInfo(profile));
         }
+      } else {
+        // No session — still mark auth as initialized so routes stop showing spinner
+        dispatch(setInitialized());
       }
     });
 

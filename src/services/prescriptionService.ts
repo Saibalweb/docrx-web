@@ -107,14 +107,12 @@ export async function savePrescriptionTransaction(
   if (!patientDetails.gender) {
     throw new Error("Patient gender is required.");
   }
-  if (!prescribePatient.doctorChamberAddressId) {
-    throw new Error("Chamber address is required.");
-  }
-
+  const date = new Date().toISOString();
   let patientId = patientDetails.id;
 
   // 1. Create or Update Patient record
   const patientData = {
+    created_at: date,
     doctor_id: doctorId,
     name: patientDetails.name.trim(),
     age: patientDetails.age,
@@ -131,22 +129,22 @@ export async function savePrescriptionTransaction(
     if (updateError) throw updateError;
   } else {
     // Fallback: check if patient exists by mobile number for this doctor before creating new
-    if (patientDetails.MobileNo) {
-      const existing = await findPatientByMobile(doctorId, String(patientDetails.MobileNo));
-      if (existing) {
-        patientId = existing.patient.id;
-        const { error: updateError } = await supabase
-          .from("patient")
-          .update(patientData)
-          .eq("id", patientId);
-        if (updateError) throw updateError;
-      }
-    }
+    // if (patientDetails.MobileNo) {
+    //   const existing = await findPatientByMobile(doctorId, String(patientDetails.MobileNo));
+    //   if (existing) {
+    //     patientId = existing.patient.id;
+    //     const { error: updateError } = await supabase
+    //       .from("patient")
+    //       .update(patientData)
+    //       .eq("id", patientId);
+    //     if (updateError) throw updateError;
+    //   }
+    // }
 
     if (!patientId) {
       const { data: newPatient, error: insertError } = await supabase
         .from("patient")
-        .insert([patientData])
+        .insert(patientData)
         .select("id")
         .single();
       if (insertError) throw insertError;
@@ -164,13 +162,14 @@ export async function savePrescriptionTransaction(
     previous_surgery: stringToArray(history.previousSurgery),
     drug_history: stringToArray(history.drugHistory),
     social_history: stringToArray(history.socialHistory),
-    updated_at: new Date().toISOString()
+    updated_at: date,
+    created_at: date,
   };
 
   // Upsert medical history (using patient_id as search key or match constraint)
   const { error: historyError } = await supabase
     .from("medical_history")
-    .upsert(historyData, { onConflict: "patient_id" });
+    .insert(historyData);
   if (historyError) throw historyError;
 
   // 3. Create Prescription record
@@ -184,8 +183,8 @@ export async function savePrescriptionTransaction(
     diagonosis: prescribePatient.diagonosis || [],
     medicine_prescribed: "Prescribed", // Placeholder required by database NOT NULL constraint
     extra_treatment_advice: prescribePatient.extraTreatmentAdvice || "", // NOT NULL, default to empty string
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
+    created_at: date,
+    updated_at: date,
   };
 
   const { data: newPrescription, error: rxError } = await supabase
@@ -207,8 +206,8 @@ export async function savePrescriptionTransaction(
       duration: m.duration,
       timing: m.timing,
       other_advice: m.otherAdviseOnMedicine || null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      created_at: date,
+      updated_at: date,
     }));
 
     const { error: medError } = await supabase

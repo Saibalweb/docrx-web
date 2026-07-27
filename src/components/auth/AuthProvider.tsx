@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { supabase } from '@/lib/supabase';
-import { login, logout, addUserInfo, setInitialized } from '@/store/authSlice';
+import { login, logout, addUserInfo, setInitialized, setAddresses } from '@/store/authSlice';
+import { getAddressesByDoctorId } from '@/services/profileService';
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const dispatch = useDispatch();
@@ -17,6 +18,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           .maybeSingle();
         if (profile) {
           dispatch(addUserInfo(profile));
+          const addresses = await getAddressesByDoctorId(profile.id);
+          dispatch(setAddresses(addresses));
         }
       } else {
         // No session — still mark auth as initialized so routes stop showing spinner

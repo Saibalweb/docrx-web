@@ -1,14 +1,5 @@
-export interface Address {
-  id: string;
-  street_name: string;
-  dispensary_name?: string;
-  city: string;
-  state: string;
-  postal: string;
-  practice_days: string[];
-  start_time?: string;
-  end_time?: string;
-}
+import type { DBAddressItem } from '@/services/profileService';
+export type { DBAddressItem };
 
 export interface User {
   id: string;
@@ -33,7 +24,7 @@ export interface AuthState {
   isAuthenticated: boolean;
   user: User | null;
   userInfo: UserInfo | null;
-  addresses?: Address[] | null;
+  addresses?: DBAddressItem[] | null;
   loading: boolean;
   error: string | null;
 }

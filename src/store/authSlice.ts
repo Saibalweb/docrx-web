@@ -1,4 +1,5 @@
 import { AuthState, User } from "@/types/auth";
+import type { DBAddressItem } from "@/services/profileService";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 const initialAuthState: AuthState = {
@@ -28,8 +29,8 @@ const authSlice = createSlice({
     addUserInfo: (state: AuthState, action:  PayloadAction<Partial<AuthState["userInfo"]>>) => {
       state.userInfo = { ...state.userInfo, ...action.payload };
     },
-    setAddresses: (state: AuthState, action: PayloadAction<Partial<AuthState["addresses"]>>) => {
-      state.addresses = { ...state.addresses, ...action.payload };
+    setAddresses: (state: AuthState, action: PayloadAction<DBAddressItem[]>) => {
+      state.addresses = action.payload;
     },
     logout: (state: AuthState) => {
       return { ...initialAuthState, initialized: true };

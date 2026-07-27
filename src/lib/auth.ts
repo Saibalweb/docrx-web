@@ -12,7 +12,6 @@ export const signUpUser = async (
     });
 
     const user = data?.user ?? null;
-    console.log("signUpUser user:", user, "error:", error);
     if (!user) {
       throw new Error("No user returned from signUp");
     }
@@ -26,7 +25,6 @@ export const signUpUser = async (
     if (profileError) {
       throw profileError;
     }
-    console.log("doctor", JSON.stringify(doctor, null, 2));
     return {
       user,
       profile: doctor ? doctor[0] ?? null : null,
@@ -46,8 +44,6 @@ export const signInUser = async (email: string, password: string) => {
     if (!user) {
       throw new Error("No user returned from signIn");
     }
-    console.log('user_id',user.id,typeof user.id);
-    console.log('user--->',JSON.stringify(user,null,2));
     const { data: doctor_data, error: profileError } = await supabase
       .from("doctor")
       .select("*")
@@ -55,10 +51,8 @@ export const signInUser = async (email: string, password: string) => {
       .maybeSingle();
 
     if (profileError) {
-      console.log('No profile found for user id:', profileError);
       throw profileError;
     }
-    console.log('doctor--->',JSON.stringify(doctor_data,null,2));
     return {
       user,
       profile: doctor_data ?? null,

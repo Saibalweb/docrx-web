@@ -29,28 +29,11 @@ export default function CreatePage() {
   const [section, setSection] = useState<CreateSection>('basic');
   const { payload, reset, updatePrescribe } = usePrescription();
   const { toast } = useToast();
-  const doctorInfo = useAppSelector((state) => state.auth.userInfo);
-
-  const [addresses, setAddresses] = useState<DBAddressItem[]>([]);
-  const [selectedAddress, setSelectedAddress] = useState<DBAddressItem | null>(null);
+  const user = useAppSelector((state) => state.auth.user);
+  const userInfo = useAppSelector((state) => state.auth.userInfo);
+  const addresses = useAppSelector((state) => state.auth.addresses);
+  const [selectedAddress, setSelectedAddress] = useState<DBAddressItem | null>(addresses?.[0]);
   const [saving, setSaving] = useState(false);
-
-  // Load doctor's addresses and auto-select the first one
-  useEffect(() => {
-    if (doctorInfo?.id) {
-      getAddressesByDoctorId(doctorInfo.id).then((addrs) => {
-        setAddresses(addrs);
-        if (addrs.length > 0) {
-          const first = addrs[0];
-          setSelectedAddress(first);
-          updatePrescribe({
-            doctorChamberAddressId: first.id,
-            doctorChamberAddress: `${first.dispensaryName}, ${first.streetName}, ${first.city}`,
-          });
-        }
-      });
-    }
-  }, [doctorInfo?.id]);
 
   const handleSelectAddress = (addr: DBAddressItem) => {
     setSelectedAddress(addr);
@@ -85,10 +68,10 @@ export default function CreatePage() {
       });
       return;
     }
-    if (!doctorInfo?.id) {
+    if (!userInfo?.id) {
       toast({
-        title: 'Not Authenticated',
-        description: 'Please log in again.',
+        title: 'Profile Not Loaded',
+        description: 'Your doctor profile could not be loaded. Please refresh or complete your profile.',
         variant: 'destructive',
       });
       return;
@@ -104,7 +87,8 @@ export default function CreatePage() {
 
     setSaving(true);
     try {
-      const prescriptionId = await savePrescriptionTransaction(doctorInfo.id, payload);
+      const doctorId = Number(userInfo.id);
+      const prescriptionId = await savePrescriptionTransaction(doctorId, payload);
       toast({
         title: 'Prescription Saved',
         description: `Prescription #${prescriptionId} for ${payload.patientDetails.name} has been saved successfully.`,
@@ -144,7 +128,7 @@ export default function CreatePage() {
                 <span className="text-xs font-semibold text-on-surface-variant">
                   {selectedAddress.dispensaryName}, {selectedAddress.streetName}, {selectedAddress.city}
                 </span>
-                {addresses.length > 1 && (
+                {addresses.length > 0 && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button
@@ -171,7 +155,7 @@ export default function CreatePage() {
                 )}
               </div>
             )}
-            {addresses.length === 0 && doctorInfo?.id && (
+            {addresses.length === 0 && user?.id && (
               <p className="mt-2 text-xs text-amber-600 font-semibold">
                 ⚠ No chamber address found. Please add one in your Profile.
               </p>

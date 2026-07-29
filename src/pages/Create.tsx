@@ -121,7 +121,6 @@ export default function CreatePage() {
             <h2 className="text-3xl font-extrabold text-on-surface tracking-tight animate-in fade-in slide-in-from-top-4 duration-300">New Prescription</h2>
             <p className="text-sm font-medium text-on-surface-variant mt-1">Create and manage digital prescriptions for patients.</p>
 
-            {/* Chamber Address Selector */}
             {selectedAddress && (
               <div className="mt-3 flex items-center gap-2">
                 <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />

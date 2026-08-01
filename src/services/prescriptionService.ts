@@ -31,7 +31,6 @@ function stringToArray(val?: string): string[] {
   return val.split(',').map(s => s.trim()).filter(Boolean);
 }
 
-// Utility to join string array back into comma-separated string
 function arrayToString(arr?: string[] | null): string {
   if (!arr || !Array.isArray(arr)) return '';
   return arr.join(', ');

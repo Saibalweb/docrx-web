@@ -8,6 +8,7 @@ import { store } from "./store";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import CreatePage from "./pages/Create";
+import PreviewPage from "./pages/Preview";
 import { HelmetProvider } from "react-helmet-async";
 import Profile from "./pages/Profile";
 import Recent from "./pages/Recent";
@@ -80,8 +81,9 @@ const App = () => (
 
                 {/* Protected routes — AppLayout applied once via ProtectedRoute */}
                 <Route element={<ProtectedRoute />}>
-                  {/* <Route path="/" element={<Index />} /> */}
                   <Route path="/create" element={<CreatePage />} />
+                  <Route path="/preview" element={<PreviewPage />} />
+                  <Route path="/preview/:id" element={<PreviewPage />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/recent" element={<Recent />} />
                   <Route path="/" element={<Home />} />

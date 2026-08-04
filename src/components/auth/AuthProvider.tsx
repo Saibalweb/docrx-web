@@ -38,6 +38,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             .maybeSingle();
           if (profile) {
             dispatch(addUserInfo(profile));
+            const addresses = await getAddressesByDoctorId(profile.id);
+            dispatch(setAddresses(addresses));
           }
         } else if (event === 'SIGNED_OUT') {
           dispatch(logout());

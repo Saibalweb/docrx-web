@@ -53,9 +53,17 @@ export const signInUser = async (email: string, password: string) => {
     if (profileError) {
       throw profileError;
     }
+
+    let addresses = [];
+    if (doctor_data?.id) {
+      const { getAddressesByDoctorId } = await import("@/services/profileService");
+      addresses = await getAddressesByDoctorId(doctor_data.id);
+    }
+
     return {
       user,
       profile: doctor_data ?? null,
+      addresses,
     };
   } catch (error) {
     console.error("Error signing in:", error);

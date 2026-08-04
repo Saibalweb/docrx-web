@@ -8,28 +8,36 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { toast } from "@/components/ui/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import { signInUser } from "@/lib/auth";
-import { addUserInfo, login } from "@/store/authSlice";
-import { add, set } from "date-fns";
+import { addUserInfo, login, setAddresses } from "@/store/authSlice";
+import { useAppDispatch } from "@/store/hooks";
+
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const { user, profile } = await signInUser(email, password);
-      console.log("user", user, "profile", profile);
-      if (user) {
+      const result = await signInUser(email, password);
+      if (result && result.user) {
+        dispatch(login(result.user));
+        if (result.profile) {
+          dispatch(addUserInfo(result.profile));
+        }
+        if (result.addresses) {
+          dispatch(setAddresses(result.addresses));
+        }
         toast({
           title: "Success",
           description: "Logged in successfully.",
         });
         navigate("/");
-      }else{
+      } else {
         toast({
           title: "Error",
           description: "Please enter valid credentials.",

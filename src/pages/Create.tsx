@@ -13,11 +13,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import type { CreateSection } from '@/types/prescription';
 import { usePrescription } from '@/hooks/usePrescription';
 import { Helmet } from 'react-helmet-async';
-import { RefreshCw, Check, MapPin, ChevronDown, Loader2 } from 'lucide-react';
+import { RefreshCw, Check, MapPin, ChevronDown, Loader2, AlertTriangle, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useAppSelector } from '@/store/hooks';
+import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { getAddressesByDoctorId, type DBAddressItem } from '@/services/profileService';
 import { savePrescriptionTransaction } from '@/services/prescriptionService';
+import { setAddresses } from '@/store/authSlice';
+import { useNavigate } from 'react-router-dom';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,11 +31,41 @@ export default function CreatePage() {
   const [section, setSection] = useState<CreateSection>('basic');
   const { payload, reset, updatePrescribe } = usePrescription();
   const { toast } = useToast();
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const user = useAppSelector((state) => state.auth.user);
   const userInfo = useAppSelector((state) => state.auth.userInfo);
   const addresses = useAppSelector((state) => state.auth.addresses);
-  const [selectedAddress, setSelectedAddress] = useState<DBAddressItem | null>(addresses?.[0]);
+  const [selectedAddress, setSelectedAddress] = useState<DBAddressItem | null>(addresses?.[0] || null);
   const [saving, setSaving] = useState(false);
+  const [loadingAddresses, setLoadingAddresses] = useState(false);
+
+  useEffect(() => {
+    const fetchAddressesIfNeeded = async () => {
+      if (userInfo?.id && (addresses === null || addresses === undefined)) {
+        setLoadingAddresses(true);
+        try {
+          const fetched = await getAddressesByDoctorId(userInfo.id);
+          dispatch(setAddresses(fetched));
+        } catch (err) {
+          console.error("Failed to load addresses on Create page", err);
+        } finally {
+          setLoadingAddresses(false);
+        }
+      }
+    };
+    fetchAddressesIfNeeded();
+  }, [userInfo?.id, addresses, dispatch]);
+
+  useEffect(() => {
+    if (addresses && addresses.length > 0) {
+      if (!selectedAddress || !addresses.some(a => a.id === selectedAddress.id)) {
+        setSelectedAddress(addresses[0]);
+      }
+    } else if (addresses && addresses.length === 0) {
+      setSelectedAddress(null);
+    }
+  }, [addresses, selectedAddress]);
 
   const handleSelectAddress = (addr: DBAddressItem) => {
     setSelectedAddress(addr);
@@ -44,6 +76,14 @@ export default function CreatePage() {
   };
 
   const handleCreate = async () => {
+    if (addresses && addresses.length === 0) {
+      toast({
+        title: 'Chamber Address Required',
+        description: 'You cannot create a prescription without adding at least one chamber address in your Profile.',
+        variant: 'destructive',
+      });
+      return;
+    }
     if (!payload.patientDetails.name?.trim()) {
       toast({
         title: 'Missing Patient Name',
@@ -79,7 +119,7 @@ export default function CreatePage() {
     if (!selectedAddress) {
       toast({
         title: 'No Chamber Selected',
-        description: 'Please add a chamber address in your profile first.',
+        description: 'Please select or add a chamber address in your profile first.',
         variant: 'destructive',
       });
       return;
@@ -107,6 +147,8 @@ export default function CreatePage() {
     }
   };
 
+  const hasNoAddress = Boolean(addresses && addresses.length === 0);
+
   return (
     <>
       <Helmet>
@@ -116,6 +158,30 @@ export default function CreatePage() {
       </Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto p-1 py-14">
+        {hasNoAddress && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm animate-in fade-in duration-300">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-amber-100 rounded-xl text-amber-800 shrink-0">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-amber-900">Chamber Address Missing</h4>
+                <p className="text-xs text-amber-700 mt-0.5">
+                  You must add at least one clinic or chamber address to your profile before you can create prescriptions.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              onClick={() => navigate('/profile')}
+              className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 h-9 rounded-xl shrink-0 flex items-center gap-1.5"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Address in Profile
+            </Button>
+          </div>
+        )}
+
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-outline-variant/30 pb-6 mb-4">
           <div>
             <h2 className="text-3xl font-extrabold text-on-surface tracking-tight animate-in fade-in slide-in-from-top-4 duration-300">New Prescription</h2>
@@ -127,7 +193,7 @@ export default function CreatePage() {
                 <span className="text-xs font-semibold text-on-surface-variant">
                   {selectedAddress.dispensaryName}, {selectedAddress.streetName}, {selectedAddress.city}
                 </span>
-                {addresses.length > 0 && (
+                {addresses && addresses.length > 0 && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button
@@ -154,9 +220,10 @@ export default function CreatePage() {
                 )}
               </div>
             )}
-            {addresses.length === 0 && user?.id && (
-              <p className="mt-2 text-xs text-amber-600 font-semibold">
-                ⚠ No chamber address found. Please add one in your Profile.
+            {hasNoAddress && (
+              <p className="mt-2 text-xs text-amber-600 font-semibold flex items-center gap-1">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                No chamber address found. Please add one in your Profile before creating prescriptions.
               </p>
             )}
           </div>
@@ -175,8 +242,9 @@ export default function CreatePage() {
             <Button
               type="button"
               onClick={handleCreate}
-              disabled={saving}
-              className="px-6 h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all flex items-center gap-2"
+              disabled={saving || hasNoAddress}
+              title={hasNoAddress ? "Please add a chamber address in Profile first" : ""}
+              className="px-6 h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? (
                 <>
@@ -217,8 +285,8 @@ export default function CreatePage() {
           <Button
             type="button"
             onClick={handleCreate}
-            disabled={saving}
-            className="flex-1 h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all"
+            disabled={saving || hasNoAddress}
+            className="flex-1 h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? 'Saving...' : 'Create Prescription'}
           </Button>

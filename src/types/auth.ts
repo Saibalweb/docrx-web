@@ -7,17 +7,22 @@ export interface User {
   phone?: string;
 }
 export interface UserInfo {
-  id: string;
-  name: string;
+  id: number;
+  created_at?: string;
+  updated_at?: string;
   supabase_id: string;
-  isCompleted: boolean;
-  degree: string;
-  regNo: number;
-  specialization?: string;
-  specialization_degree?: string;
-  superspecialization?: string;
-  superspecialization_degree?: string;
-  other_details?: string;
+  email?: string;
+  name: string;
+  phone?: string | null;
+  is_completed: boolean;
+  degree?: string | null;
+  reg_no?: string | null;
+  specialistaion_degree?: string | null;   // DB column has this typo — match exactly
+  specialisation?: string | null;
+  super_specialisation_degree?: string | null;
+  super_specialisation?: string | null;
+  other_details?: string | null;
+  specialty?: string | null;
 }
 export interface AuthState {
   initialized: boolean;   // true after AuthProvider's first getSession() call resolves

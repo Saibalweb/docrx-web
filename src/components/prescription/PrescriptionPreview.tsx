@@ -23,21 +23,25 @@ export function PrescriptionPreview({ data, selectedAddress }: PrescriptionPrevi
   // Compute doctor display attributes directly from Redux store
   const doctorName = userInfo?.name || 'Doctor Name';
   const degree = userInfo?.degree || '';
-  const specialisationDegree = userInfo?.specialization_degree || '';
-  const specialisation = userInfo?.specialization || '';
-  const regNo = userInfo?.regNo ? String(userInfo.regNo) : '';
+  const specialisationDegree = userInfo?.specialistaion_degree || '';
+  const specialisation = userInfo?.specialisation || '';
+  const superSpecDegree = userInfo?.super_specialisation_degree || '';
+  const superSpec = userInfo?.super_specialisation || '';
+  const regNo = userInfo?.reg_no ? String(userInfo.reg_no) : '';
+  const phone = userInfo?.phone || '';
+  const email = userInfo?.email || '';
   
-  // Doctor completion state check (uses isCompleted flag from DB schema or field existence check)
-  const isProfileCompleted = userInfo?.isCompleted ?? Boolean(userInfo?.name && (userInfo?.degree || userInfo?.specialization) && userInfo?.regNo);
-  console.log('isProfileCompleted', isProfileCompleted);
-  console.log(userInfo);
+  // Doctor completion state check
+  const isProfileCompleted = userInfo?.is_completed ?? false;
 
   // Combine degree & specialisations for display
-  const qualificationParts = [degree, specialisationDegree].filter(Boolean);
+  const qualificationParts = [degree, specialisationDegree, superSpecDegree].filter(Boolean);
   const qualificationString = qualificationParts.join(', ');
-  const degreesAndSpeciality = qualificationString && specialisation
-    ? `${qualificationString} • ${specialisation}`
-    : qualificationString || specialisation || 'Medical Practitioner';
+  const specialtyParts = [specialisation, superSpec].filter(Boolean);
+  const specialtyString = specialtyParts.join(' • ');
+  const degreesAndSpeciality = qualificationString && specialtyString
+    ? `${qualificationString} — ${specialtyString}`
+    : qualificationString || specialtyString || 'Medical Practitioner';
 
   return (
     <Card className="sticky top-20 border-2 border-primary/10 rounded-xl overflow-hidden shadow-md bg-white">

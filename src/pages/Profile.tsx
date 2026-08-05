@@ -21,9 +21,8 @@ import { Button } from "@/components/ui/button";
 import { AcademicDetailsForm } from "@/components/forms/AcademicDetailsForm";
 import { AddressSection } from "@/components/forms/AddressSection";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { addUserInfo } from "@/store/authSlice";
+import { addUserInfo, setAddresses as setStoreAddresses } from "@/store/authSlice";
 import { 
-  getProfileBySupabaseId, 
   updateProfile, 
   getAddressesByDoctorId, 
   addAddress 
@@ -57,17 +56,19 @@ interface AddressItem {
 }
 
 const DEFAULT_BASIC: BasicDetails = {
-  name: "Dr. Saibal Kole",
-  email: "saibal.kole@docryx.com",
-  phone: "+91 98765 43210",
-  specialty: "Senior Cardiologist & Surgeon",
-  regNo: "MC-992384",
+  name: "",
+  email: "",
+  phone: "",
+  specialty: "",
+  regNo: "",
 };
 
 export default function Profile() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+  const userInfo = useAppSelector((state) => state.auth.userInfo);
+  const storeAddresses = useAppSelector((state) => state.auth.addresses);
   
   // States
   const [basic, setBasic] = useState<BasicDetails>(DEFAULT_BASIC);
@@ -85,60 +86,49 @@ export default function Profile() {
   const [academicDetails, setAcademicDetails] = useState<AcademicDetails | null>(null);
   const [addresses, setAddresses] = useState<AddressItem[]>([]);
 
-  const loadData = async () => {
-    if (!user?.id) return;
-    try {
-      const profile = await getProfileBySupabaseId(user.id);
-      if (profile) {
-        setDoctorId(profile.id);
-        
-        const loadedBasic = {
-          name: profile.name || "",
-          email: profile.email || "",
-          phone: profile.phone || "",
-          specialty: profile.specialty || "",
-          regNo: profile.reg_no || "",
-        };
-        setBasic(loadedBasic);
-        setTempBasic(loadedBasic);
-
-        setAcademicDetails({
-          degree: profile.degree || "",
-          specialisation: profile.specialisation || "",
-          specialisation_degree: profile.specialistaion_degree || "",
-          superSpecialisation: profile.super_specialisation || "",
-          superSpecialisation_degree: profile.super_specialisation_degree || "",
-          otherDetails: profile.other_details || "",
-        });
-
-        // Sync to Redux
-        dispatch(addUserInfo(profile));
-
-        // Load addresses
-        const dbAddresses = await getAddressesByDoctorId(profile.id);
-        setAddresses(dbAddresses.map(addr => ({
-          streetName: addr.streetName || "",
-          dispensaryName: addr.dispensaryName || "",
-          city: addr.city || "",
-          state: addr.state || "",
-          postal: addr.postal || "",
-          practiceDays: addr.practiceDays || [],
-          practiceHours: {
-            startTime: addr.startTime || "",
-            endTime: addr.endTime || ""
-          }
-        })));
-      }
-    } catch (e) {
-      console.error("Failed to load doctor profile from database", e);
-    }
-  };
-
+  // Sync local state from Redux store (populated by AuthProvider)
   useEffect(() => {
-    if (user?.id) {
-      loadData();
+    if (userInfo) {
+      setDoctorId(userInfo.id as unknown as number);
+
+      const loadedBasic = {
+        name: (userInfo as any).name || "",
+        email: (userInfo as any).email || "",
+        phone: (userInfo as any).phone || "",
+        specialty: (userInfo as any).specialty || "",
+        regNo: (userInfo as any).reg_no || "",
+      };
+      setBasic(loadedBasic);
+      setTempBasic(loadedBasic);
+
+      setAcademicDetails({
+        degree: (userInfo as any).degree || "",
+        specialisation: (userInfo as any).specialisation || "",
+        specialisation_degree: (userInfo as any).specialistaion_degree || "",
+        superSpecialisation: (userInfo as any).super_specialisation || "",
+        superSpecialisation_degree: (userInfo as any).super_specialisation_degree || "",
+        otherDetails: (userInfo as any).other_details || "",
+      });
     }
-  }, [user?.id]);
+  }, [userInfo]);
+
+  // Sync addresses from Redux store
+  useEffect(() => {
+    if (storeAddresses) {
+      setAddresses(storeAddresses.map(addr => ({
+        streetName: addr.streetName || "",
+        dispensaryName: addr.dispensaryName || "",
+        city: addr.city || "",
+        state: addr.state || "",
+        postal: addr.postal || "",
+        practiceDays: addr.practiceDays || [],
+        practiceHours: {
+          startTime: addr.startTime || "",
+          endTime: addr.endTime || ""
+        }
+      })));
+    }
+  }, [storeAddresses]);
 
   // Save basic details handler
   const handleSaveBasic = async (e: React.FormEvent) => {
@@ -221,20 +211,9 @@ export default function Profile() {
         endTime: newAddr.practiceHours.endTime,
       });
 
-      // Refresh addresses
+      // Refresh addresses and sync to Redux store
       const dbAddresses = await getAddressesByDoctorId(doctorId);
-      setAddresses(dbAddresses.map(addr => ({
-        streetName: addr.streetName || "",
-        dispensaryName: addr.dispensaryName || "",
-        city: addr.city || "",
-        state: addr.state || "",
-        postal: addr.postal || "",
-        practiceDays: addr.practiceDays || [],
-        practiceHours: {
-          startTime: addr.startTime || "",
-          endTime: addr.endTime || ""
-        }
-      })));
+      dispatch(setStoreAddresses(dbAddresses));
 
       toast({
         title: "Address Added",
@@ -347,12 +326,21 @@ export default function Profile() {
             </div>
             
             <div className="flex flex-wrap gap-2 justify-center md:justify-start pt-1">
-              <span className="px-3 py-1 bg-surface-container-low text-primary text-xs font-bold rounded-full border border-outline-variant/30">
-                {academicDetails?.specialisation_degree || "MD (Cardiology)"}
-              </span>
-              <span className="px-3 py-1 bg-surface-container-low text-primary text-xs font-bold rounded-full border border-outline-variant/30">
-                Fellow of Heart Institute
-              </span>
+              {academicDetails?.degree && (
+                <span className="px-3 py-1 bg-surface-container-low text-primary text-xs font-bold rounded-full border border-outline-variant/30">
+                  {academicDetails.degree}
+                </span>
+              )}
+              {academicDetails?.specialisation_degree && (
+                <span className="px-3 py-1 bg-surface-container-low text-primary text-xs font-bold rounded-full border border-outline-variant/30">
+                  {academicDetails.specialisation_degree}
+                </span>
+              )}
+              {academicDetails?.superSpecialisation_degree && (
+                <span className="px-3 py-1 bg-surface-container-low text-primary text-xs font-bold rounded-full border border-outline-variant/30">
+                  {academicDetails.superSpecialisation_degree}
+                </span>
+              )}
               <span className="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full flex items-center gap-1 border border-emerald-100 shadow-sm">
                 <ShieldCheck className="h-3.5 w-3.5 fill-emerald-100" />
                 Verified Specialist
@@ -528,7 +516,7 @@ export default function Profile() {
 
               {/* Dynamic Academic List */}
               <div className="space-y-4">
-                {academicDetails ? (
+                {academicDetails && (academicDetails.degree || academicDetails.specialisation || academicDetails.specialisation_degree || academicDetails.superSpecialisation || academicDetails.superSpecialisation_degree) ? (
                   <div className="space-y-4">
                     {/* Saved details */}
                     {academicDetails.degree && (
@@ -581,29 +569,24 @@ export default function Profile() {
                     )}
                   </div>
                 ) : (
-                  // Default Mock Academic Details (matching screen mockup)
-                  <div className="space-y-4">
-                    <div className="flex items-start gap-4 p-4 border border-outline-variant/40 rounded-xl hover:border-primary/20 transition-all bg-surface-container-low/10">
-                      <div className="p-2.5 bg-primary/5 text-primary rounded-xl shrink-0">
-                        <Award className="h-5 w-5" />
-                      </div>
-                      <div className="space-y-0.5">
-                        <p className="font-bold text-on-surface text-base">MD - Cardiology</p>
-                        <p className="text-sm text-on-surface-variant">All India Institute of Medical Sciences (AIIMS)</p>
-                        <p className="text-xs text-outline font-medium">2008 - 2011</p>
-                      </div>
+                  <div className="flex flex-col items-center justify-center p-8 rounded-xl border border-dashed border-outline-variant/60 bg-surface-container-low/10 text-center space-y-3">
+                    <div className="p-3 bg-primary/5 text-primary rounded-full">
+                      <GraduationCap className="h-6 w-6 text-primary" />
                     </div>
-
-                    <div className="flex items-start gap-4 p-4 border border-outline-variant/40 rounded-xl hover:border-primary/20 transition-all bg-surface-container-low/10">
-                      <div className="p-2.5 bg-primary/5 text-primary rounded-xl shrink-0">
-                        <Award className="h-5 w-5" />
-                      </div>
-                      <div className="space-y-0.5">
-                        <p className="font-bold text-on-surface text-base">MBBS</p>
-                        <p className="text-sm text-on-surface-variant">Kolkata Medical College</p>
-                        <p className="text-xs text-outline font-medium">2002 - 2007</p>
-                      </div>
+                    <div className="space-y-1">
+                      <p className="font-bold text-on-surface text-sm">No Academic Details Saved</p>
+                      <p className="text-xs text-outline leading-relaxed max-w-[240px]">
+                        Add your degree and specialization details to display on your profile.
+                      </p>
                     </div>
+                    <Button
+                      onClick={() => setIsAcademicOpen(true)}
+                      size="sm"
+                      className="mt-2 bg-primary text-white font-semibold flex items-center gap-1.5 text-xs shadow-sm hover:bg-primary/90"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add Academic Details
+                    </Button>
                   </div>
                 )}
               </div>
@@ -630,7 +613,7 @@ export default function Profile() {
                 </Button>
               </div>
 
-              {/* Dynamic / Mock Addresses */}
+              {/* Dynamic / Saved Addresses */}
               <div className="space-y-4">
                 {addresses.length > 0 ? (
                   addresses.map((addr, i) => (
@@ -638,7 +621,7 @@ export default function Profile() {
                       <span className={`absolute top-4 right-4 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wide ${
                         i === 0 ? "bg-primary text-white" : "bg-surface-container text-on-surface-variant"
                       }`}>
-                        {i === 0 ? "Primary Clinic" : "Dispensary"}
+                        {i === 0 ? "Primary Clinic" : "Practice Location"}
                       </span>
                       <p className="font-bold text-on-surface text-base mt-2">{addr.dispensaryName}</p>
                       <p className="text-sm text-on-surface-variant mt-1.5 leading-relaxed">
@@ -652,53 +635,49 @@ export default function Profile() {
                     </div>
                   ))
                 ) : (
-                  // Default mock addresses (matching screen mockup)
-                  <div className="space-y-4">
-                    <div className="p-4 bg-surface-container-low/20 rounded-xl border border-outline-variant/30 relative hover:border-primary/20 transition-all">
-                      <span className="absolute top-4 right-4 text-[10px] font-bold bg-primary text-white px-2 py-0.5 rounded uppercase tracking-wide">
-                        Primary Clinic
-                      </span>
-                      <p className="font-bold text-on-surface text-base mt-2">City Heart Center</p>
-                      <p className="text-sm text-on-surface-variant mt-1.5 leading-relaxed">
-                        12/B Modern Health Complex,<br />
-                        Park Street Area, Kolkata - 700016<br />
-                        West Bengal, India
+                  // Empty State for Addresses
+                  <div className="flex flex-col items-center justify-center p-8 rounded-xl border border-dashed border-outline-variant/60 bg-surface-container-low/10 text-center space-y-3">
+                    <div className="p-3 bg-primary/5 text-primary rounded-full">
+                      <MapPin className="h-6 w-6 text-primary" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="font-bold text-on-surface text-sm">No Addresses Saved</p>
+                      <p className="text-xs text-outline leading-relaxed max-w-[240px]">
+                        Add your clinic, hospital, or dispensary location to show on prescriptions and receipts.
                       </p>
                     </div>
-
-                    <div className="p-4 bg-surface-container-low/20 rounded-xl border border-outline-variant/30 relative opacity-70 hover:opacity-100 hover:border-primary/20 transition-all">
-                      <span className="absolute top-4 right-4 text-[10px] font-bold bg-surface-container text-on-surface-variant px-2 py-0.5 rounded uppercase tracking-wide">
-                        Residence
-                      </span>
-                      <p className="font-bold text-on-surface text-base mt-2">Skyview Apartments</p>
-                      <p className="text-sm text-on-surface-variant mt-1.5 leading-relaxed">
-                        New Town, Action Area I<br />
-                        Kolkata - 700156
-                      </p>
-                    </div>
+                    <Button
+                      onClick={() => setIsAddressesOpen(true)}
+                      size="sm"
+                      className="mt-2 bg-primary text-white font-semibold flex items-center gap-1.5 text-xs shadow-sm hover:bg-primary/90"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add New Address
+                    </Button>
                   </div>
                 )}
 
-                {/* Bouncing Map Indicator graphic (matching mockup) */}
-                <div className="w-full h-40 rounded-xl overflow-hidden border border-outline-variant shadow-inner mt-4 relative">
-                  <div className="w-full h-full bg-surface-container flex items-center justify-center overflow-hidden">
-                    <div 
-                      className="absolute inset-0 opacity-25" 
-                      style={{ 
-                        backgroundImage: "radial-gradient(#00478d 1px, transparent 1px)", 
-                        backgroundSize: "20px 20px" 
-                      }}
-                    ></div>
-                    <div className="z-10 flex flex-col items-center gap-1.5">
-                      <MapIcon className="h-10 w-10 text-primary animate-pulse" />
-                      <span className="text-xs font-bold text-primary">Kolkata, India</span>
-                    </div>
-                    {/* Bouncing Map pin effect */}
-                    <div className="absolute top-[40%] left-[53%] -translate-x-1/2 -translate-y-1/2">
-                      <MapPin className="h-8 w-8 text-destructive fill-destructive/20 animate-bounce" />
+                {/* Bouncing Map Indicator graphic */}
+                {addresses.length > 0 && (
+                  <div className="w-full h-40 rounded-xl overflow-hidden border border-outline-variant shadow-inner mt-4 relative">
+                    <div className="w-full h-full bg-surface-container flex items-center justify-center overflow-hidden">
+                      <div 
+                        className="absolute inset-0 opacity-25" 
+                        style={{ 
+                          backgroundImage: "radial-gradient(#00478d 1px, transparent 1px)", 
+                          backgroundSize: "20px 20px" 
+                        }}
+                      ></div>
+                      <div className="z-10 flex flex-col items-center gap-1.5">
+                        <MapIcon className="h-10 w-10 text-primary animate-pulse" />
+                        <span className="text-xs font-bold text-primary">{addresses[0]?.city || "Practice Location"}</span>
+                      </div>
+                      <div className="absolute top-[40%] left-[53%] -translate-x-1/2 -translate-y-1/2">
+                        <MapPin className="h-8 w-8 text-destructive fill-destructive/20 animate-bounce" />
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
 

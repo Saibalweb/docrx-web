@@ -39,6 +39,7 @@ export default function CreatePage() {
   const [selectedAddress, setSelectedAddress] = useState<DBAddressItem | null>(addresses?.[0] || null);
   const [saving, setSaving] = useState(false);
   const [loadingAddresses, setLoadingAddresses] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   useEffect(() => {
     const fetchAddressesIfNeeded = async () => {
@@ -75,7 +76,7 @@ export default function CreatePage() {
     });
   };
 
-  const handleCreate = async () => {
+  const handleCreate = () => {
     if (addresses && addresses.length === 0) {
       toast({
         title: 'Chamber Address Required',
@@ -125,16 +126,36 @@ export default function CreatePage() {
       return;
     }
 
+    // Open confirmation notification modal before saving
+    setShowConfirmModal(true);
+  };
+
+  const confirmSaveAndNavigate = async () => {
+    setShowConfirmModal(false);
     setSaving(true);
     try {
-      const doctorId = Number(userInfo.id);
+      const doctorId = Number(userInfo!.id);
       const prescriptionId = await savePrescriptionTransaction(doctorId, payload);
+      
       toast({
         title: 'Prescription Saved',
         description: `Prescription #${prescriptionId} for ${payload.patientDetails.name} has been saved successfully.`,
       });
+
+      const currentPayload = { ...payload };
+      const currentAddress = selectedAddress;
+
       reset();
       setSection('basic');
+
+      // Right after saving navigate to /preview section to show prescription
+      navigate(`/preview/${prescriptionId}`, {
+        state: {
+          payload: currentPayload,
+          selectedAddress: currentAddress,
+          id: String(prescriptionId)
+        }
+      });
     } catch (err: any) {
       console.error('Failed to save prescription:', err);
       toast({
@@ -310,6 +331,46 @@ export default function CreatePage() {
             </DialogContent>
           </Dialog>
         </div>
+
+        {/* Save Notification Confirmation Modal */}
+        <Dialog open={showConfirmModal} onOpenChange={setShowConfirmModal}>
+          <DialogContent className="max-w-md bg-white border border-outline-variant/60 rounded-2xl p-6 shadow-lg">
+            <DialogHeader className="pb-2 border-b border-outline-variant/30">
+              <DialogTitle className="text-lg font-bold text-primary flex items-center gap-2">
+                <Check className="h-5 w-5 text-primary" />
+                Confirm Prescription Creation
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="py-3 space-y-3">
+              <p className="text-sm text-on-surface-variant leading-relaxed">
+                Are you sure you want to save this prescription for{' '}
+                <span className="font-bold text-on-surface">{payload.patientDetails.name || 'Patient'}</span>?
+              </p>
+              <div className="bg-surface-container-low p-3 rounded-xl border border-outline-variant/30 text-xs space-y-1">
+                <p><span className="font-semibold text-outline">Chamber:</span> {selectedAddress?.dispensaryName}</p>
+                <p><span className="font-semibold text-outline">Medicines:</span> {payload.prescribePatient.medicinePrescribed?.length || 0} prescribed</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-outline-variant/30">
+              <Button
+                variant="outline"
+                onClick={() => setShowConfirmModal(false)}
+                className="h-10 px-4 rounded-xl border-outline-variant text-on-surface-variant font-semibold text-xs"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={confirmSaveAndNavigate}
+                disabled={saving}
+                className="h-10 px-5 rounded-xl bg-primary hover:bg-primary-container text-white font-bold text-xs shadow-md"
+              >
+                {saving ? 'Saving...' : 'Save & View Preview'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </>
   );

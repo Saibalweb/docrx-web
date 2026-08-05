@@ -1,7 +1,9 @@
 import { Card, CardContent } from '@/components/ui/card';
 import type { PrescriptionPayload } from '@/types/prescription';
 import type { DBAddressItem } from '@/services/profileService';
-import { Calendar, ClipboardList, Eye, HeartPulse, Pill, TestTubes } from 'lucide-react';
+import { Calendar, ClipboardList, Eye, HeartPulse, Pill, TestTubes, AlertCircle } from 'lucide-react';
+import { useAppSelector } from '@/store/hooks';
+import { Link } from 'react-router-dom';
 
 interface PrescriptionPreviewProps {
   data: PrescriptionPayload;
@@ -11,9 +13,31 @@ interface PrescriptionPreviewProps {
 export function PrescriptionPreview({ data, selectedAddress }: PrescriptionPreviewProps) {
   const p = data;
 
+  // Read doctor info directly from Redux global store (hydrated on auth load/updates)
+  const userInfo = useAppSelector((state) => state.auth.userInfo);
+
   // Format current date
   const dateOptions: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' };
   const formattedDate = new Date().toLocaleDateString('en-US', dateOptions);
+
+  // Compute doctor display attributes directly from Redux store
+  const doctorName = userInfo?.name || 'Doctor Name';
+  const degree = userInfo?.degree || '';
+  const specialisationDegree = userInfo?.specialization_degree || '';
+  const specialisation = userInfo?.specialization || '';
+  const regNo = userInfo?.regNo ? String(userInfo.regNo) : '';
+  
+  // Doctor completion state check (uses isCompleted flag from DB schema or field existence check)
+  const isProfileCompleted = userInfo?.isCompleted ?? Boolean(userInfo?.name && (userInfo?.degree || userInfo?.specialization) && userInfo?.regNo);
+  console.log('isProfileCompleted', isProfileCompleted);
+  console.log(userInfo);
+
+  // Combine degree & specialisations for display
+  const qualificationParts = [degree, specialisationDegree].filter(Boolean);
+  const qualificationString = qualificationParts.join(', ');
+  const degreesAndSpeciality = qualificationString && specialisation
+    ? `${qualificationString} • ${specialisation}`
+    : qualificationString || specialisation || 'Medical Practitioner';
 
   return (
     <Card className="sticky top-20 border-2 border-primary/10 rounded-xl overflow-hidden shadow-md bg-white">
@@ -27,12 +51,44 @@ export function PrescriptionPreview({ data, selectedAddress }: PrescriptionPrevi
       </div>
 
       <CardContent className="p-8 space-y-6">
+        {/* Doctor Incomplete Warning Banner */}
+        {!isProfileCompleted && (
+          <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3.5 flex items-start justify-between gap-3 text-xs">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+              <div>
+                <p className="font-bold text-amber-800">Doctor Profile Incomplete</p>
+                <p className="text-[11px] text-amber-700 mt-0.5">
+                  Some details (such as qualifications or registration number) are missing.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/profile"
+              className="text-[11px] font-bold text-amber-800 underline hover:text-amber-950 shrink-0 self-center"
+            >
+              Complete Profile
+            </Link>
+          </div>
+        )}
+
         {/* Doctor Identity Header */}
         <div className="flex justify-between items-start border-b border-outline-variant/30 pb-6">
           <div>
-            <h3 className="text-2xl font-bold text-primary">Dr. Saibal Kole</h3>
-            <p className="text-sm text-on-surface-variant font-medium">MBBS, MD (Medicine) • Internal Medicine</p>
-            <p className="text-xs text-outline font-semibold mt-1">Reg No: 89491</p>
+            <div className="flex items-center gap-2">
+              <h3 className="text-2xl font-bold text-primary">{doctorName}</h3>
+              {!isProfileCompleted && (
+                <span className="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold uppercase tracking-wide border border-amber-200">
+                  Profile Incomplete
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-on-surface-variant font-medium mt-0.5">
+              {degreesAndSpeciality}
+            </p>
+            <p className="text-xs text-outline font-semibold mt-1">
+              Reg No: {regNo || <span className="text-amber-600 italic">Not set</span>}
+            </p>
           </div>
           <div className="text-right text-xs text-on-surface-variant flex flex-col gap-1 items-end shrink-0">
             <span className="flex items-center gap-1 font-semibold">

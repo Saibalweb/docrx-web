@@ -160,7 +160,6 @@ export default function RecentPage() {
       </Helmet>
 
       <div className="max-w-7xl mx-auto p-1 py-14 space-y-6">
-        {/* Page Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-outline-variant/30 pb-6 mb-4">
           <div>
             <h2 className="text-3xl font-extrabold text-on-surface tracking-tight animate-in fade-in slide-in-from-top-4 duration-300">

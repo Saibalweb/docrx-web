@@ -62,7 +62,6 @@ export default function PreviewPage() {
       setLoading(true);
       setFetchError(null);
       try {
-        // 1. First check localStorage saved prescriptions
         const saved = localStorage.getItem('docrx_prescriptions');
         if (saved) {
           try {

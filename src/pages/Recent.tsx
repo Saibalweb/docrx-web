@@ -1,35 +1,86 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { 
-  Search, 
-  Trash2, 
-  Printer, 
-  History, 
-  ChevronRight,
-  User,
-  Calendar,
-  Pill,
-  Clock,
+import { useNavigate } from 'react-router-dom';
+import {
+  Search,
+  Trash2,
+  Eye,
+  Pencil,
+  Printer,
+  Download,
+  History,
   Filter,
-  CheckCircle,
-  FileText
+  Calendar,
+  Plus,
+  User
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
-import { PrescriptionPreview } from '@/components/prescription/PrescriptionPreview';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from '@/components/ui/table';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious
+} from '@/components/ui/pagination';
 import { MOCK_PRESCRIPTIONS, SavedPrescription } from '@/constants/mockPrescriptions';
 import { useToast } from '@/hooks/use-toast';
 
+type StatusFilter = 'all' | 'sent' | 'draft' | 'printed' | 'revoked';
+type Status = 'sent' | 'draft' | 'printed' | 'revoked';
+
+const PAGE_SIZE = 10;
+
+function deriveStatus(px: SavedPrescription): Status {
+  const diagnosis = px.payload.prescribePatient.diagonosis || [];
+  const meds = px.payload.prescribePatient.medicinePrescribed || [];
+  if (diagnosis.some(d => d.toLowerCase().includes('pending'))) return 'draft';
+  if (meds.length === 0) return 'draft';
+  return 'sent';
+}
+
+const STATUS_STYLES: Record<Status, string> = {
+  sent: 'bg-[#e6f4ea] text-[#1e7e34] border-[#c3e6cb]',
+  draft: 'bg-[#fff4e5] text-[#b25e09] border-[#ffe0b2]',
+  printed: 'bg-[#e8f0fe] text-[#1a56db] border-[#c3dafe]',
+  revoked: 'bg-[#fde8e8] text-[#c81e1e] border-[#f8d0d0]'
+};
+
+const STATUS_DOT: Record<Status, string> = {
+  sent: 'bg-[#38a169]',
+  draft: 'bg-[#d69e2e]',
+  printed: 'bg-[#3182ce]',
+  revoked: 'bg-[#e53e3e]'
+};
+
 export default function RecentPage() {
+  const navigate = useNavigate();
   const { toast } = useToast();
+
   const [prescriptions, setPrescriptions] = useState<SavedPrescription[]>([]);
-  const [selectedId, setSelectedId] = useState<string>('');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [activeFilter, setActiveFilter] = useState<'all' | 'pending' | 'prescribed'>('all');
-  const [isMobileDetailOpen, setIsMobileDetailOpen] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [dateFilter, setDateFilter] = useState('');
+  const [appliedStatus, setAppliedStatus] = useState<StatusFilter>('all');
+  const [appliedDate, setAppliedDate] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Load from localStorage or initialize with mock data
   useEffect(() => {
@@ -38,90 +89,92 @@ export default function RecentPage() {
       try {
         const parsed = JSON.parse(saved) as SavedPrescription[];
         setPrescriptions(parsed);
-        if (parsed.length > 0) {
-          setSelectedId(parsed[0].id);
-        }
-      } catch (e) {
-        console.error('Failed to parse saved prescriptions:', e);
+      } catch {
         setPrescriptions(MOCK_PRESCRIPTIONS);
-        setSelectedId(MOCK_PRESCRIPTIONS[0].id);
       }
     } else {
-      // Seed mock data
       localStorage.setItem('docrx_prescriptions', JSON.stringify(MOCK_PRESCRIPTIONS));
       setPrescriptions(MOCK_PRESCRIPTIONS);
-      if (MOCK_PRESCRIPTIONS.length > 0) {
-        setSelectedId(MOCK_PRESCRIPTIONS[0].id);
-      }
     }
   }, []);
 
-  // Filter logic
-  const filteredPrescriptions = prescriptions.filter((px) => {
-    const matchesSearch = 
-      px.payload.patientDetails.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      px.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      px.payload.prescribePatient.medicinePrescribed?.some(m => 
-        m.name.toLowerCase().includes(searchQuery.toLowerCase())
-      );
+  const filtered = useMemo(() => {
+    return prescriptions.filter((px) => {
+      const q = searchQuery.toLowerCase();
+      const matchesSearch =
+        !q ||
+        px.payload.patientDetails.name?.toLowerCase().includes(q) ||
+        px.id.toLowerCase().includes(q) ||
+        px.payload.prescribePatient.medicinePrescribed?.some(m =>
+          m.name.toLowerCase().includes(q)
+        ) ||
+        px.payload.prescribePatient.diagonosis?.some(d =>
+          d.toLowerCase().includes(q)
+        );
 
-    const isPending = px.payload.prescribePatient.diagonosis?.includes('Pending Diagnosis') || 
-                      !px.payload.prescribePatient.medicinePrescribed || 
-                      px.payload.prescribePatient.medicinePrescribed.length === 0;
+      const status = deriveStatus(px);
+      const matchesStatus = appliedStatus === 'all' || status === appliedStatus;
 
-    if (activeFilter === 'pending') {
-      return matchesSearch && isPending;
-    }
-    if (activeFilter === 'prescribed') {
-      return matchesSearch && !isPending;
-    }
-    return matchesSearch;
-  });
+      const matchesDate = !appliedDate || formatDate(px.createdAt) === formatDate(appliedDate);
 
-  const selectedPrescription = prescriptions.find(p => p.id === selectedId);
+      return matchesSearch && matchesStatus && matchesDate;
+    });
+  }, [prescriptions, searchQuery, appliedStatus, appliedDate]);
 
-  const handleDelete = (id: string, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const handleApply = () => {
+    setAppliedStatus(statusFilter);
+    setAppliedDate(dateFilter);
+    setCurrentPage(1);
+  };
+
+  const handleDelete = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
     const updated = prescriptions.filter(p => p.id !== id);
     setPrescriptions(updated);
     localStorage.setItem('docrx_prescriptions', JSON.stringify(updated));
-    
     toast({
       title: 'Prescription Deleted',
       description: `Prescription #${id} has been deleted.`,
       variant: 'destructive'
     });
-
-    if (selectedId === id) {
-      if (updated.length > 0) {
-        setSelectedId(updated[0].id);
-      } else {
-        setSelectedId('');
-      }
-    }
-    setIsMobileDetailOpen(false);
   };
 
-  const handlePrint = () => {
+  const handleView = (px: SavedPrescription) => {
+    navigate(`/preview/${px.id}`, {
+      state: { payload: px.payload, id: px.id }
+    });
+  };
+
+  const handlePrint = (e: React.MouseEvent) => {
+    e.stopPropagation();
     window.print();
   };
 
-  const formatDate = (isoString: string) => {
-    const date = new Date(isoString);
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    });
+  const handleDownload = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    toast({ title: 'Download', description: 'Preparing PDF download...' });
+    setTimeout(() => window.print(), 400);
   };
 
-  const formatTime = (isoString: string) => {
-    const date = new Date(isoString);
-    return date.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
+  function formatDate(iso: string) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function formatTime(iso: string) {
+    const d = new Date(iso);
+    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function pageNumbers(current: number, total: number): (number | '...')[] {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    if (current <= 4) return [1, 2, 3, 4, 5, '...', total];
+    if (current >= total - 3) return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
+    return [1, '...', current - 1, current, current + 1, '...', total];
+  }
 
   return (
     <>
@@ -129,283 +182,287 @@ export default function RecentPage() {
         <title>DocRx — Prescription History</title>
         <meta name="description" content="View and manage recent medical prescriptions." />
         <link rel="canonical" href="/recent" />
-        <style>{`
-          @media print {
-            /* Hide entire page */
-            body * {
-              visibility: hidden !important;
-            }
-            /* Show only the prescription card */
-            #print-prescription-area, #print-prescription-area * {
-              visibility: visible !important;
-            }
-            #print-prescription-area {
-              position: absolute;
-              left: 0;
-              top: 0;
-              width: 100% !important;
-              margin: 0 !important;
-              padding: 0 !important;
-              box-shadow: none !important;
-              border: none !important;
-            }
-            /* Hide headers/footers in card preview during print */
-            #print-prescription-area header, 
-            #print-prescription-area .preview-header-banner, 
-            #print-prescription-area button {
-              display: none !important;
-            }
-          }
-        `}</style>
       </Helmet>
 
-      <div className="max-w-7xl mx-auto p-1 py-14 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-outline-variant/30 pb-6 mb-4">
+      <div className="max-w-[1440px] mx-auto px-4 md:px-8 py-8 space-y-6">
+        {/* Page Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-outline-variant/30 pb-6">
           <div>
-            <h2 className="text-3xl font-extrabold text-on-surface tracking-tight animate-in fade-in slide-in-from-top-4 duration-300">
-              Prescription History
-            </h2>
-            <p className="text-sm font-medium text-on-surface-variant mt-1">
+            <h1 className="text-[28px] leading-9 font-bold tracking-[-0.01em] text-on-surface">
+              History
+            </h1>
+            <p className="text-base leading-6 text-on-surface-variant mt-1">
               Search and view details of previously issued prescriptions.
             </p>
           </div>
-          <div className="text-xs text-on-surface-variant font-bold bg-white border border-outline-variant/50 px-4 py-2.5 rounded-xl shadow-sm self-start md:self-auto">
+          <div className="flex items-center gap-2 font-['Inter'] text-xs font-medium tracking-[0.01em] text-on-surface-variant bg-white border border-outline-variant/50 px-4 py-2.5 rounded-xl shadow-sm self-start md:self-auto">
+            <Calendar className="h-3.5 w-3.5" />
+            {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            <span className="mx-1 text-outline-variant">•</span>
             Total Saved: {prescriptions.length}
           </div>
         </div>
 
-        {/* Filters and Search Bar */}
-        <div className="flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center bg-white p-4 rounded-xl border border-outline-variant/40 shadow-sm">
-          {/* Search Input */}
+        {/* Search & Filter Bar */}
+        <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center bg-white p-4 rounded-2xl border border-outline-variant/40 shadow-sm">
+          {/* Search */}
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant/60" />
             <Input
               type="text"
-              placeholder="Search by patient name, medication or ID..."
+              placeholder="Search Records"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-12 w-full border-outline-variant focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 rounded-lg bg-surface-container-low/30"
+              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+              className="pl-10 h-11 w-full border-outline-variant/60 focus:border-[#005eb8] focus:ring-2 focus:ring-[#005eb8]/15 rounded-lg bg-[#f0f3ff]/50 text-sm"
             />
           </div>
 
-          {/* Filter Options */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
-            <Button
-              variant={activeFilter === 'all' ? 'default' : 'outline'}
-              onClick={() => setActiveFilter('all')}
-              className={`h-10 rounded-lg px-4 font-bold text-xs ${
-                activeFilter === 'all' 
-                  ? 'bg-primary text-white hover:bg-primary-container' 
-                  : 'border-outline-variant/60 hover:bg-surface-container-low text-on-surface-variant bg-white'
-              }`}
-            >
-              All Prescriptions
-            </Button>
-            <Button
-              variant={activeFilter === 'prescribed' ? 'default' : 'outline'}
-              onClick={() => setActiveFilter('prescribed')}
-              className={`h-10 rounded-lg px-4 font-bold text-xs ${
-                activeFilter === 'prescribed' 
-                  ? 'bg-primary text-white hover:bg-primary-container' 
-                  : 'border-outline-variant/60 hover:bg-surface-container-low text-on-surface-variant bg-white'
-              }`}
-            >
-              Prescribed
-            </Button>
-            <Button
-              variant={activeFilter === 'pending' ? 'default' : 'outline'}
-              onClick={() => setActiveFilter('pending')}
-              className={`h-10 rounded-lg px-4 font-bold text-xs ${
-                activeFilter === 'pending' 
-                  ? 'bg-primary text-white hover:bg-primary-container' 
-                  : 'border-outline-variant/60 hover:bg-surface-container-low text-on-surface-variant bg-white'
-              }`}
-            >
-              Pending Diagnosis
-            </Button>
+          {/* Status filter */}
+          <div className="w-full lg:w-44">
+            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
+              <SelectTrigger className="h-11 border-outline-variant/60 rounded-lg text-sm bg-white">
+                <SelectValue placeholder="All Statuses" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="sent">Sent</SelectItem>
+                <SelectItem value="draft">Draft</SelectItem>
+                <SelectItem value="printed">Printed</SelectItem>
+                <SelectItem value="revoked">Revoked</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
+
+          {/* Date filter */}
+          <div className="w-full lg:w-44">
+            <Input
+              type="date"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="h-11 border-outline-variant/60 rounded-lg text-sm bg-white text-on-surface-variant"
+            />
+          </div>
+
+          {/* Apply */}
+          <Button
+            onClick={handleApply}
+            className="h-11 px-5 bg-[#005eb8] hover:bg-[#00478d] text-white font-semibold text-sm rounded-lg flex items-center gap-2 shadow-sm whitespace-nowrap"
+          >
+            <Filter className="h-4 w-4" />
+            Apply
+          </Button>
         </div>
 
-        {/* Content Split/Resizable Layout */}
-        {filteredPrescriptions.length === 0 ? (
-          <div className="bg-white rounded-xl border border-outline-variant/40 p-12 text-center shadow-sm">
-            <History className="h-12 w-12 text-primary/30 mx-auto mb-4" />
-            <h4 className="text-lg font-bold text-on-surface">No Prescriptions Found</h4>
-            <p className="text-sm text-on-surface-variant mt-1 max-w-md mx-auto">
-              We couldn't find any prescriptions matching your criteria. Try adjusting your search query or filter.
-            </p>
-          </div>
-        ) : (
-          <div className="relative">
-            <ResizablePanelGroup direction="horizontal" className="min-h-[600px] border border-outline-variant/40 rounded-xl overflow-hidden shadow-sm bg-white">
-              <ResizablePanel defaultSize={40} minSize={30}>
-                <div className="h-full flex flex-col bg-surface-container-low/20">
-                  {/* Summary line */}
-                  <div className="px-5 py-3 border-b border-outline-variant/20 bg-white text-xs font-bold text-on-surface-variant flex justify-between items-center">
-                    <span>Showing {filteredPrescriptions.length} of {prescriptions.length} prescriptions</span>
-                  </div>
-                  
-                  {/* Scrollable list */}
-                  <div className="flex-1 overflow-y-auto max-h-[650px] divide-y divide-outline-variant/20">
-                    {filteredPrescriptions.map((px) => {
-                      const isSelected = px.id === selectedId;
-                      const hasMedicines = px.payload.prescribePatient.medicinePrescribed && 
-                                           px.payload.prescribePatient.medicinePrescribed.length > 0;
-                      
-                      return (
-                        <div
-                          key={px.id}
-                          onClick={() => {
-                            setSelectedId(px.id);
-                            // On mobile/tablet, also trigger the detail dialog
-                            if (window.innerWidth < 1024) {
-                              setIsMobileDetailOpen(true);
-                            }
-                          }}
-                          className={`p-5 cursor-pointer transition-all duration-200 flex items-start justify-between gap-3 relative hover:bg-surface-container-low/40 ${
-                            isSelected ? 'bg-surface-container/60 border-l-4 border-primary' : ''
-                          }`}
-                        >
-                          <div className="space-y-1.5 flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-primary tracking-wide bg-primary/5 px-2 py-0.5 rounded">
-                                #{px.id}
-                              </span>
-                              <span className="text-[10px] font-bold text-on-surface-variant/60 flex items-center gap-1">
-                                <Calendar className="h-3 w-3" />
-                                {formatDate(px.createdAt)}
-                              </span>
+        {/* Table Card */}
+        <div className="bg-white rounded-2xl border border-outline-variant/40 shadow-sm overflow-hidden">
+          {paged.length === 0 ? (
+            <div className="p-16 text-center">
+              <History className="h-12 w-12 text-[#005eb8]/25 mx-auto mb-4" />
+              <h4 className="text-base leading-6 font-semibold text-on-surface">No Prescriptions Found</h4>
+              <p className="text-sm leading-5 text-on-surface-variant mt-1 max-w-md mx-auto">
+                We couldn't find any prescriptions matching your criteria. Try adjusting your search or filter.
+              </p>
+            </div>
+          ) : (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-b border-outline-variant/30 bg-[#f0f3ff]/60 hover:bg-[#f0f3ff]/60">
+                    <TableHead className="font-['Inter'] text-xs font-semibold uppercase tracking-[0.04em] leading-[14px] text-on-surface-variant h-11 px-5">
+                      Patient Information
+                    </TableHead>
+                    <TableHead className="font-['Inter'] text-xs font-semibold uppercase tracking-[0.04em] leading-[14px] text-on-surface-variant h-11">
+                      Age / Gender
+                    </TableHead>
+                    <TableHead className="font-['Inter'] text-xs font-semibold uppercase tracking-[0.04em] leading-[14px] text-on-surface-variant h-11">
+                      Last Updated
+                    </TableHead>
+                    <TableHead className="font-['Inter'] text-xs font-semibold uppercase tracking-[0.04em] leading-[14px] text-on-surface-variant h-11">
+                      Status
+                    </TableHead>
+                    <TableHead className="font-['Inter'] text-xs font-semibold uppercase tracking-[0.04em] leading-[14px] text-on-surface-variant h-11 text-right pr-5">
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paged.map((px) => {
+                    const status = deriveStatus(px);
+                    const meds = px.payload.prescribePatient.medicinePrescribed || [];
+                    const diagnosis = px.payload.prescribePatient.diagonosis || [];
+                    const isPending = diagnosis.some(d => d.toLowerCase().includes('pending')) || meds.length === 0;
+                    const subText = isPending
+                      ? (diagnosis.find(d => d.toLowerCase().includes('pending')) || 'Pending Diagnosis')
+                      : meds[0]?.name + (meds.length > 1 ? ` +${meds.length - 1} more` : '');
+
+                    return (
+                      <TableRow
+                        key={px.id}
+                        onClick={() => handleView(px)}
+                        className="border-b border-outline-variant/20 hover:bg-[#f0f3ff]/50 cursor-pointer transition-colors"
+                      >
+                        {/* Patient */}
+                        <TableCell className="px-5 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-full bg-[#e7eeff] flex items-center justify-center shrink-0">
+                              <User className="h-4 w-4 text-[#005eb8]" />
                             </div>
-                            
-                            <h4 className="font-extrabold text-on-surface text-base truncate">
-                              {px.payload.patientDetails.name || 'Unknown Patient'}
-                            </h4>
-                            
-                            {/* Medicine Summary */}
-                            <div className="flex items-center gap-1.5 text-xs text-on-surface-variant/80 font-medium">
-                              <Pill className="h-3.5 w-3.5 text-secondary shrink-0" />
-                              <span className="truncate">
-                                {hasMedicines 
-                                  ? px.payload.prescribePatient.medicinePrescribed?.[0]?.name 
-                                  : 'Pending Diagnosis'}
-                                {hasMedicines && (px.payload.prescribePatient.medicinePrescribed?.length || 0) > 1 && (
-                                  <span className="text-primary font-bold ml-1">
-                                    +{px.payload.prescribePatient.medicinePrescribed!.length - 1} more
-                                  </span>
-                                )}
-                              </span>
+                            <div className="min-w-0">
+                              <p className="text-base leading-6 font-semibold text-on-surface truncate">
+                                {px.payload.patientDetails.name || 'Unknown Patient'}
+                              </p>
+                              <p className="font-['Inter'] text-xs leading-4 font-medium tracking-[0.01em] text-on-surface-variant/70 truncate mt-1">
+                                <span className="text-[#005eb8]">#{px.id}</span>
+                                <span className="mx-1.5 text-outline-variant">•</span>
+                                {subText}
+                              </p>
                             </div>
                           </div>
+                        </TableCell>
 
-                          <div className="flex flex-col items-end gap-2 shrink-0">
-                            <span className="text-[10px] font-bold text-on-surface-variant/60">
-                              {formatTime(px.createdAt)}
-                            </span>
+                        {/* Age / Gender */}
+                        <TableCell className="py-4 text-sm leading-5 text-on-surface-variant">
+                          {px.payload.patientDetails.age} / {capitalize(px.payload.patientDetails.gender)}
+                        </TableCell>
+
+                        {/* Date */}
+                        <TableCell className="py-4">
+                          <p className="text-sm leading-5 font-medium text-on-surface-variant">
+                            {formatDate(px.createdAt)}
+                          </p>
+                          <p className="font-['Inter'] text-[11px] leading-4 text-on-surface-variant/60 mt-0.5">
+                            {formatTime(px.createdAt)}
+                          </p>
+                        </TableCell>
+
+                        {/* Status */}
+                        <TableCell className="py-4">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-['Inter'] text-xs font-semibold tracking-[0.01em] border ${STATUS_STYLES[status]}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${STATUS_DOT[status]}`} />
+                            {capitalize(status)}
+                          </span>
+                        </TableCell>
+
+                        {/* Actions */}
+                        <TableCell className="py-4 pr-5">
+                          <div
+                            className="flex items-center justify-end gap-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <button
-                              onClick={(e) => handleDelete(px.id, e)}
-                              className="text-on-surface-variant/40 hover:text-destructive hover:bg-destructive/10 p-1.5 rounded-lg transition-all"
-                              title="Delete prescription"
+                              onClick={() => handleView(px)}
+                              className="p-2 rounded-lg text-on-surface-variant/70 hover:text-[#005eb8] hover:bg-[#e7eeff] transition-colors"
+                              title="View prescription"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Eye className="h-4 w-4" />
                             </button>
+
+                            {status === 'sent' && (
+                              <button
+                                onClick={handleDownload}
+                                className="p-2 rounded-lg text-on-surface-variant/70 hover:text-[#005eb8] hover:bg-[#e7eeff] transition-colors"
+                                title="Download"
+                              >
+                                <Download className="h-4 w-4" />
+                              </button>
+                            )}
+
+                            {status === 'draft' && (
+                              <>
+                                <button
+                                  onClick={() => navigate('/create', { state: { payload: px.payload, id: px.id } })}
+                                  className="p-2 rounded-lg text-on-surface-variant/70 hover:text-[#005eb8] hover:bg-[#e7eeff] transition-colors"
+                                  title="Edit"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                  onClick={(e) => handleDelete(px.id, e)}
+                                  className="p-2 rounded-lg text-on-surface-variant/70 hover:text-[#c81e1e] hover:bg-[#fde8e8] transition-colors"
+                                  title="Delete"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </>
+                            )}
+
+                            {status === 'printed' && (
+                              <button
+                                onClick={handlePrint}
+                                className="p-2 rounded-lg text-on-surface-variant/70 hover:text-[#005eb8] hover:bg-[#e7eeff] transition-colors"
+                                title="Print"
+                              >
+                                <Printer className="h-4 w-4" />
+                              </button>
+                            )}
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </ResizablePanel>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
 
-              <ResizableHandle className="hidden lg:flex" withHandle />
-
-              {/* Right Column: Preview pane (desktop only) */}
-              <ResizablePanel defaultSize={60} minSize={40} className="hidden lg:block">
-                {selectedPrescription ? (
-                  <div className="h-full flex flex-col max-h-[700px] overflow-y-auto bg-slate-50/50 p-6 space-y-4">
-                    {/* Action buttons row */}
-                    <div className="flex justify-between items-center bg-white p-3.5 rounded-xl border border-outline-variant/30 shadow-sm">
-                      <span className="text-sm font-bold text-on-surface-variant flex items-center gap-1.5">
-                        <FileText className="h-4 w-4 text-primary" />
-                        Selected: <span className="text-primary">#{selectedPrescription.id}</span>
-                      </span>
-                      
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          onClick={handlePrint}
-                          className="h-10 border-outline-variant hover:bg-surface-container-low text-on-surface-variant font-bold text-xs rounded-lg flex items-center gap-1.5 bg-white"
-                        >
-                          <Printer className="h-4 w-4" />
-                          Print / Download
-                        </Button>
-                        <Button
-                          variant="outline"
-                          onClick={() => handleDelete(selectedPrescription.id)}
-                          className="h-10 border-destructive/20 hover:bg-destructive/10 text-destructive font-bold text-xs rounded-lg flex items-center gap-1.5 bg-white"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          Delete
-                        </Button>
-                      </div>
-                    </div>
-
-                    {/* Inner wrapper for print targeting */}
-                    <div id="print-prescription-area">
-                      <PrescriptionPreview data={selectedPrescription.payload} />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="h-full flex items-center justify-center p-8 text-center text-on-surface-variant">
-                    <div className="max-w-xs space-y-2">
-                      <FileText className="h-10 w-10 text-primary/30 mx-auto" />
-                      <h5 className="font-bold text-base text-on-surface">No Prescription Selected</h5>
-                      <p className="text-xs">Select a prescription from the history list to preview details, download, or delete it.</p>
-                    </div>
-                  </div>
-                )}
-              </ResizablePanel>
-            </ResizablePanelGroup>
-          </div>
-        )}
+              {/* Pagination footer */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-4 border-t border-outline-variant/20">
+                <p className="font-['Inter'] text-xs font-medium tracking-[0.01em] text-on-surface-variant">
+                  Showing {paged.length} of {filtered.length} prescriptions
+                </p>
+                <Pagination className="mx-0 w-auto">
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); setCurrentPage(p => Math.max(1, p - 1)); }}
+                        className={currentPage === 1 ? 'pointer-events-none opacity-40' : ''}
+                      />
+                    </PaginationItem>
+                    {pageNumbers(currentPage, totalPages).map((page, i) =>
+                      page === '...' ? (
+                        <PaginationItem key={`ellipsis-${i}`}>
+                          <PaginationEllipsis />
+                        </PaginationItem>
+                      ) : (
+                        <PaginationItem key={page}>
+                          <PaginationLink
+                            href="#"
+                            isActive={page === currentPage}
+                            onClick={(e) => { e.preventDefault(); setCurrentPage(page as number); }}
+                            className={page === currentPage ? 'border-[#005eb8] text-[#005eb8]' : ''}
+                          >
+                            {page}
+                          </PaginationLink>
+                        </PaginationItem>
+                      )
+                    )}
+                    <PaginationItem>
+                      <PaginationNext
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); setCurrentPage(p => Math.min(totalPages, p + 1)); }}
+                        className={currentPage === totalPages ? 'pointer-events-none opacity-40' : ''}
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
-      {/* Mobile Details Modal (dialog overlay) */}
-      <Dialog open={isMobileDetailOpen} onOpenChange={setIsMobileDetailOpen}>
-        <DialogContent className="max-w-2xl bg-white border border-outline-variant rounded-xl p-6 mb-18">
-          <DialogHeader className="border-b border-outline-variant/30 pb-3 mb-4 flex flex-row items-center justify-between">
-            <DialogTitle className="text-lg font-bold text-primary">
-              Prescription Detail {selectedPrescription ? `#${selectedPrescription.id}` : ''}
-            </DialogTitle>
-          </DialogHeader>
-
-          {selectedPrescription && (
-            <div className="space-y-4">
-              <div className="flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  onClick={handlePrint}
-                  className="h-10 border-outline-variant hover:bg-surface-container-low text-on-surface-variant font-bold text-xs rounded-lg flex items-center gap-1.5 flex-1 bg-white justify-center"
-                >
-                  <Printer className="h-4 w-4" />
-                  Print / Download
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => handleDelete(selectedPrescription.id)}
-                  className="h-10 border-destructive/20 hover:bg-destructive/10 text-destructive font-bold text-xs rounded-lg flex items-center gap-1.5 flex-1 bg-white justify-center"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Delete
-                </Button>
-              </div>
-
-              <div className="max-h-[60vh] overflow-y-auto pr-1" id="print-prescription-area">
-                <PrescriptionPreview data={selectedPrescription.payload} />
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Floating Action Button */}
+      <button
+        onClick={() => navigate('/create')}
+        className="fixed bottom-24 lg:bottom-8 right-6 z-40 w-14 h-14 rounded-full bg-[#005eb8] hover:bg-[#00478d] text-white shadow-lg hover:shadow-xl transition-all flex items-center justify-center active:scale-95"
+        title="New Prescription"
+      >
+        <Plus className="h-6 w-6" />
+      </button>
     </>
   );
+}
+
+function capitalize(str: string): string {
+  if (!str) return '';
+  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 }

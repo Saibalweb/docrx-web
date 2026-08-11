@@ -104,7 +104,8 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
   }
   .btn-blue-gradient {
     @apply bg-gradient-to-r from-[#0047AB] to-[#1CA9C9] text-white;

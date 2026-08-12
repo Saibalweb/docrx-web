@@ -1,4 +1,4 @@
-import type { DBAddressItem } from '@/services/profileService';
+import type { DBAddressItem } from '@/types/profile';
 export type { DBAddressItem };
 
 export interface User {

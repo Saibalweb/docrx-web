@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { PrescriptionPreview } from '@/components/prescription/PrescriptionPreview';
 import type { PrescriptionPayload } from '@/types/prescription';
-import type { DBAddressItem } from '@/services/profileService';
+import type { DBAddressItem } from '@/types/profile';
 import { useAppSelector } from '@/store/hooks';
 import { supabase } from '@/lib/supabase';
 import { SavedPrescription } from '@/constants/mockPrescriptions';

@@ -1,6 +1,6 @@
 import { Card, CardContent } from '@/components/ui/card';
 import type { PrescriptionPayload } from '@/types/prescription';
-import type { DBAddressItem } from '@/services/profileService';
+import type { DBAddressItem } from '@/types/profile';
 import { Calendar, ClipboardList, Eye, HeartPulse, Pill, TestTubes, AlertCircle } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
 import { Link } from 'react-router-dom';

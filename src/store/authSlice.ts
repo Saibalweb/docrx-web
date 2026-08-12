@@ -1,5 +1,5 @@
 import { AuthState, User } from "@/types/auth";
-import type { DBAddressItem } from "@/services/profileService";
+import type { DBAddressItem } from "@/types/profile";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 const initialAuthState: AuthState = {

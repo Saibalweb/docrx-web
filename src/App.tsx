@@ -45,6 +45,26 @@ const ProtectedRoute = () => {
   );
 };
 
+const RootRedirect = () => {
+  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
+  const initialized = useAppSelector((state) => state.auth.initialized);
+
+  // Wait for AuthProvider to finish its first getSession() call
+  if (!initialized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/home" replace />;
+  }
+
+  return <Index />;
+};
+
 const PublicRoute = ({ children }: { children: React.ReactNode }) => {
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const initialized = useAppSelector((state) => state.auth.initialized);
@@ -59,7 +79,7 @@ const PublicRoute = ({ children }: { children: React.ReactNode }) => {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   return <>{children}</>;
@@ -86,10 +106,11 @@ const App = () => (
                   <Route path="/preview/:id" element={<PreviewPage />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/recent" element={<Recent />} />
-                  <Route path="/" element={<Home />} />
+                  <Route path="/home" element={<Home />} />
                 </Route>
-                
+
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                <Route path="/" element={<RootRedirect />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </BrowserRouter>

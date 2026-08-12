@@ -40,6 +40,7 @@ export default function CreatePage() {
   const [saving, setSaving] = useState(false);
   const [loadingAddresses, setLoadingAddresses] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  console.log(userInfo)
 
   useEffect(() => {
     const fetchAddressesIfNeeded = async () => {
@@ -169,6 +170,8 @@ export default function CreatePage() {
   };
 
   const hasNoAddress = Boolean(addresses && addresses.length === 0);
+  const isProfileCompleted = userInfo?.is_completed ?? false;
+  const showProfileWarning = !isProfileCompleted;
 
   return (
     <>
@@ -179,7 +182,31 @@ export default function CreatePage() {
       </Helmet>
 
       <div className="space-y-6 max-w-7xl mx-auto p-1 py-14">
-        {hasNoAddress && (
+        {showProfileWarning && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm animate-in fade-in duration-300">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-amber-100 rounded-xl text-amber-800 shrink-0">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-amber-900">Profile Incomplete</h4>
+                <p className="text-xs text-amber-700 mt-0.5">
+                  Some details (such as qualifications or registration number) are missing.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              onClick={() => navigate('/profile')}
+              className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 h-9 rounded-xl shrink-0 flex items-center gap-1.5"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Complete Profile
+            </Button>
+          </div>
+        )}
+
+        {!showProfileWarning && hasNoAddress && (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm animate-in fade-in duration-300">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-amber-100 rounded-xl text-amber-800 shrink-0">

@@ -85,8 +85,6 @@ export default function Profile() {
 
   const [academicDetails, setAcademicDetails] = useState<AcademicDetails | null>(null);
   const [addresses, setAddresses] = useState<AddressItem[]>([]);
-
-  // Sync local state from Redux store (populated by AuthProvider)
   useEffect(() => {
     if (userInfo) {
       setDoctorId(userInfo.id as unknown as number);

@@ -45,7 +45,6 @@ export default function PreviewPage() {
   const [loading, setLoading] = useState<boolean>(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  // Fetch prescription by prescriptionId if present and no state payload was passed
   useEffect(() => {
     if (statePayload) {
       setData(statePayload);

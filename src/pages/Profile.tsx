@@ -446,6 +446,25 @@ export default function Profile() {
                     />
                   </div>
 
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold text-on-surface-variant">Speciality</Label>
+                      <Input 
+                        disabled 
+                        value={basic.specialty} 
+                        className="h-11 bg-surface-container-low border-outline-variant rounded-lg text-on-surface cursor-not-allowed font-medium"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold text-on-surface-variant">Registration No.</Label>
+                      <Input 
+                        disabled 
+                        value={basic.regNo} 
+                        className="h-11 bg-surface-container-low border-outline-variant rounded-lg text-on-surface cursor-not-allowed font-medium"
+                      />
+                    </div>
+                  </div>
+
                   <div className="space-y-1">
                     <Label className="text-xs font-bold text-on-surface-variant">Email ID</Label>
                     <div className="flex gap-2">

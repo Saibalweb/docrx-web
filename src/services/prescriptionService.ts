@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import type { PrescriptionPayload, MedicalHistory, MedicineItem } from "@/types/prescription";
+import type { PrescriptionPayload, MedicalHistory, MedicineItem, SavedPrescription } from "@/types/prescription";
 
 export interface DBPatient {
   id: number;
@@ -217,4 +217,122 @@ export async function savePrescriptionTransaction(
   }
 
   return prescriptionId;
+}
+
+/**
+ * Maps a joined prescription row (with patient, medical_history, medicine_pres)
+ * to the SavedPrescription shape used across the UI.
+ */
+function mapRowToSavedPrescription(rx: any): SavedPrescription {
+  const patient = rx.patient;
+  // medical_history is one-to-many per patient — take the latest entry
+  const histories: any[] = patient?.medical_history || [];
+  const latestHistory = [...histories].sort(
+    (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+  );
+
+  const medicalHistory: MedicalHistory = {};
+  if (latestHistory[0]) {
+    medicalHistory.chronicDisease = arrayToString(latestHistory[0].chronic_disease);
+    medicalHistory.allergy = arrayToString(latestHistory[0].allergy);
+    medicalHistory.familyDisease = arrayToString(latestHistory[0].family_disease);
+    medicalHistory.previousSurgery = arrayToString(latestHistory[0].previous_surgery);
+    medicalHistory.drugHistory = arrayToString(latestHistory[0].drug_history);
+    medicalHistory.socialHistory = arrayToString(latestHistory[0].social_history);
+  }
+
+  return {
+    id: String(rx.id),
+    createdAt: rx.created_at,
+    payload: {
+      patientDetails: {
+        id: patient?.id,
+        name: patient?.name || "",
+        age: patient?.age || 0,
+        gender: patient?.gender || "male",
+        weight: patient?.weight ?? undefined,
+        MobileNo: patient?.mobile_no ? Number(patient.mobile_no) : undefined,
+        medicalHistory,
+      },
+      prescribePatient: {
+        doctorChamberAddressId: rx.doctor_chamber_add ?? undefined,
+        cheifComplaint: rx.cheif_complaint || [],
+        diagonosis: rx.diagonosis || [],
+        investigationDone: rx.investigation_done || [],
+        investigationNeeded: rx.investigation_needed || [],
+        extraTreatmentAdvice: rx.extra_treatment_advice || "",
+        medicinePrescribed: (rx.medicine_pres || []).map((m: any) => ({
+          name: m.name,
+          frequency: m.frequency,
+          duration: m.duration,
+          timing: m.timing,
+          otherAdviseOnMedicine: m.other_advice || "",
+        })),
+      },
+    },
+  };
+}
+
+/**
+ * Fetches all prescriptions for a doctor, including the related patient,
+ * patient's medical history, and prescribed medicines — in a single query.
+ * Results are ordered newest first and mapped to the SavedPrescription shape.
+ */
+export async function getPrescriptionsByDoctorId(doctorId: number): Promise<SavedPrescription[]> {
+  const { data, error } = await supabase
+    .from("prescription")
+    .select(`
+      *,
+      patient (*, medical_history (*)),
+      medicine_pres (*)
+    `)
+    .eq("doctor_id", doctorId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Error fetching prescriptions:", error);
+    throw error;
+  }
+
+  return (data || []).map(mapRowToSavedPrescription);
+}
+
+/**
+ * Fetches a single prescription by ID with patient, medical history, and medicines.
+ */
+export async function getPrescriptionById(prescriptionId: number): Promise<SavedPrescription> {
+  const { data, error } = await supabase
+    .from("prescription")
+    .select(`
+      *,
+      patient (*, medical_history (*)),
+      medicine_pres (*)
+    `)
+    .eq("id", prescriptionId)
+    .single();
+
+  if (error || !data) {
+    console.error("Error fetching prescription:", error);
+    throw error || new Error("Prescription not found");
+  }
+
+  return mapRowToSavedPrescription(data);
+}
+
+/**
+ * Deletes a prescription and its prescribed medicines (children first,
+ * since medicine_pres references prescription without cascade).
+ */
+export async function deletePrescriptionById(prescriptionId: number): Promise<void> {
+  const { error: medError } = await supabase
+    .from("medicine_pres")
+    .delete()
+    .eq("prescription_id", prescriptionId);
+  if (medError) throw medError;
+
+  const { error: rxError } = await supabase
+    .from("prescription")
+    .delete()
+    .eq("id", prescriptionId);
+  if (rxError) throw rxError;
 }

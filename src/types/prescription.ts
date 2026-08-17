@@ -41,6 +41,12 @@ export interface PrescriptionPayload {
   prescribePatient: PrescribePatient;
 }
 
+export interface SavedPrescription {
+  id: string;
+  createdAt: string;
+  payload: PrescriptionPayload;
+}
+
 export type CreateSection =
   | 'basic'
   | 'chief'

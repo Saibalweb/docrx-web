@@ -20,8 +20,7 @@ import { PrescriptionPreview } from '@/components/prescription/PrescriptionPrevi
 import type { PrescriptionPayload } from '@/types/prescription';
 import type { DBAddressItem } from '@/types/profile';
 import { useAppSelector } from '@/store/hooks';
-import { supabase } from '@/lib/supabase';
-import { SavedPrescription } from '@/constants/mockPrescriptions';
+import { getPrescriptionById } from '@/services/prescriptionService';
 
 export default function PreviewPage() {
   const navigate = useNavigate();
@@ -61,85 +60,23 @@ export default function PreviewPage() {
       setLoading(true);
       setFetchError(null);
       try {
-        const saved = localStorage.getItem('docrx_prescriptions');
-        if (saved) {
-          try {
-            const parsed = JSON.parse(saved) as SavedPrescription[];
-            const found = parsed.find(
-              (p) => String(p.id).toLowerCase() === String(prescriptionId).toLowerCase()
-            );
-            if (found) {
-              setData(found.payload);
-              if (addresses && addresses.length > 0) {
-                setSelectedAddress(addresses[0]);
-              }
-              setLoading(false);
-              return;
-            }
-          } catch (e) {
-            console.error('Error parsing local prescriptions', e);
-          }
+        const numericId = parseInt(prescriptionId, 10);
+        if (isNaN(numericId)) {
+          setFetchError(`No prescription found matching ID #${prescriptionId}`);
+          return;
         }
 
-        // 2. Fallback to Supabase database query if numeric ID
-        const numericId = parseInt(prescriptionId, 10);
-        if (!isNaN(numericId)) {
-          const { data: rx, error: rxErr } = await supabase
-            .from('prescription')
-            .select(`
-              *,
-              patient (*),
-              medicine_pres (*)
-            `)
-            .eq('id', numericId)
-            .single();
+        const saved = await getPrescriptionById(numericId);
+        setData(saved.payload);
 
-          if (rxErr || !rx) {
-            throw rxErr || new Error('Prescription not found');
-          }
-
-          const patientObj = rx.patient;
-          const medicines = rx.medicine_pres || [];
-
-          const fetchedPayload: PrescriptionPayload = {
-            patientDetails: {
-              id: patientObj?.id,
-              name: patientObj?.name || '',
-              age: patientObj?.age || 0,
-              gender: patientObj?.gender || 'male',
-              weight: patientObj?.weight ? String(patientObj.weight) : '',
-              MobileNo: patientObj?.mobile_no ? Number(patientObj.mobile_no) : undefined,
-              medicalHistory: {}
-            },
-            prescribePatient: {
-              doctorChamberAddressId: rx.doctor_chamber_add || undefined,
-              cheifComplaint: rx.cheif_complaint || [],
-              diagonosis: rx.diagonosis || [],
-              investigationDone: rx.investigation_done || [],
-              investigationNeeded: rx.investigation_needed || [],
-              extraTreatmentAdvice: rx.extra_treatment_advice || '',
-              medicinePrescribed: medicines.map((m: any) => ({
-                name: m.name,
-                frequency: m.frequency,
-                duration: m.duration,
-                timing: m.timing,
-                otherAdviseOnMedicine: m.other_advice || ''
-              }))
-            }
-          };
-
-          setData(fetchedPayload);
-
-          // Find matching address
-          if (addresses && rx.doctor_chamber_add) {
-            const matchedAddr = addresses.find((a) => a.id === rx.doctor_chamber_add);
-            if (matchedAddr) setSelectedAddress(matchedAddr);
-            else if (addresses.length > 0) setSelectedAddress(addresses[0]);
-          } else if (addresses && addresses.length > 0) {
-            setSelectedAddress(addresses[0]);
-          }
-        } else {
-          setFetchError(`No prescription found matching ID #${prescriptionId}`);
+        // Find matching address
+        const addressId = saved.payload.prescribePatient.doctorChamberAddressId;
+        if (addresses && addressId) {
+          const matchedAddr = addresses.find((a) => a.id === addressId);
+          if (matchedAddr) setSelectedAddress(matchedAddr);
+          else if (addresses.length > 0) setSelectedAddress(addresses[0]);
+        } else if (addresses && addresses.length > 0) {
+          setSelectedAddress(addresses[0]);
         }
       } catch (err: any) {
         console.error('Failed to fetch prescription by ID:', err);

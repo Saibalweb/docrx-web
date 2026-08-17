@@ -12,7 +12,9 @@ import {
   Filter,
   Calendar,
   Plus,
-  User
+  User,
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,7 +42,9 @@ import {
   PaginationNext,
   PaginationPrevious
 } from '@/components/ui/pagination';
-import { MOCK_PRESCRIPTIONS, SavedPrescription } from '@/constants/mockPrescriptions';
+import type { SavedPrescription } from '@/types/prescription';
+import { getPrescriptionsByDoctorId, deletePrescriptionById } from '@/services/prescriptionService';
+import { useAppSelector } from '@/store/hooks';
 import { useToast } from '@/hooks/use-toast';
 
 type StatusFilter = 'all' | 'sent' | 'draft' | 'printed' | 'revoked';
@@ -73,8 +77,12 @@ const STATUS_DOT: Record<Status, string> = {
 export default function RecentPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const userInfo = useAppSelector((state) => state.auth.userInfo);
+  const authInitialized = useAppSelector((state) => state.auth.initialized);
 
   const [prescriptions, setPrescriptions] = useState<SavedPrescription[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [dateFilter, setDateFilter] = useState('');
@@ -82,21 +90,30 @@ export default function RecentPage() {
   const [appliedDate, setAppliedDate] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Load from localStorage or initialize with mock data
-  useEffect(() => {
-    const saved = localStorage.getItem('docrx_prescriptions');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved) as SavedPrescription[];
-        setPrescriptions(parsed);
-      } catch {
-        setPrescriptions(MOCK_PRESCRIPTIONS);
-      }
-    } else {
-      localStorage.setItem('docrx_prescriptions', JSON.stringify(MOCK_PRESCRIPTIONS));
-      setPrescriptions(MOCK_PRESCRIPTIONS);
+  const fetchPrescriptions = async () => {
+    if (!userInfo?.id) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getPrescriptionsByDoctorId(Number(userInfo.id));
+      console.log('data', data)
+      setPrescriptions(data);
+    } catch (err) {
+      console.error('Failed to fetch prescriptions:', err);
+      setError('Could not load your prescription history. Please try again.');
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  };
+
+  useEffect(() => {
+    if (userInfo?.id) {
+      fetchPrescriptions();
+    } else if (authInitialized) {
+      // Auth resolved but no doctor profile — nothing to fetch
+      setLoading(false);
+    }
+  }, [userInfo?.id, authInitialized]);
 
   const filtered = useMemo(() => {
     return prescriptions.filter((px) => {
@@ -130,16 +147,23 @@ export default function RecentPage() {
     setCurrentPage(1);
   };
 
-  const handleDelete = (id: string, e: React.MouseEvent) => {
+  const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    const updated = prescriptions.filter(p => p.id !== id);
-    setPrescriptions(updated);
-    localStorage.setItem('docrx_prescriptions', JSON.stringify(updated));
-    toast({
-      title: 'Prescription Deleted',
-      description: `Prescription #${id} has been deleted.`,
-      variant: 'destructive'
-    });
+    try {
+      await deletePrescriptionById(Number(id));
+      setPrescriptions(prev => prev.filter(p => p.id !== id));
+      toast({
+        title: 'Prescription Deleted',
+        description: `Prescription #${id} has been deleted.`,
+      });
+    } catch (err) {
+      console.error('Failed to delete prescription:', err);
+      toast({
+        title: 'Delete Failed',
+        description: `Could not delete prescription #${id}.`,
+        variant: 'destructive'
+      });
+    }
   };
 
   const handleView = (px: SavedPrescription) => {
@@ -199,7 +223,7 @@ export default function RecentPage() {
             <Calendar className="h-3.5 w-3.5" />
             {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
             <span className="mx-1 text-outline-variant">•</span>
-            Total Saved: {prescriptions.length}
+            Total Saved: {loading ? '—' : prescriptions.length}
           </div>
         </div>
 
@@ -255,7 +279,47 @@ export default function RecentPage() {
 
         {/* Table Card */}
         <div className="bg-white rounded-2xl border border-outline-variant/40 shadow-sm overflow-hidden">
-          {paged.length === 0 ? (
+          {loading ? (
+            <div className="p-16 text-center space-y-4">
+              <Loader2 className="h-10 w-10 text-[#005eb8] animate-spin mx-auto" />
+              <p className="text-sm font-semibold text-on-surface-variant">Loading your prescriptions...</p>
+            </div>
+          ) : error ? (
+            <div className="p-16 text-center space-y-4">
+              <div className="w-14 h-14 bg-[#fde8e8] rounded-full flex items-center justify-center mx-auto">
+                <AlertCircle className="h-7 w-7 text-[#c81e1e]" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-base leading-6 font-semibold text-on-surface">Failed to Load Prescriptions</h4>
+                <p className="text-sm leading-5 text-on-surface-variant max-w-md mx-auto">{error}</p>
+              </div>
+              <Button
+                onClick={fetchPrescriptions}
+                className="h-10 px-5 bg-[#005eb8] hover:bg-[#00478d] text-white font-semibold text-sm rounded-lg"
+              >
+                Retry
+              </Button>
+            </div>
+          ) : prescriptions.length === 0 ? (
+            <div className="p-16 text-center space-y-4">
+              <div className="w-14 h-14 bg-[#e7eeff] rounded-full flex items-center justify-center mx-auto">
+                <History className="h-7 w-7 text-[#005eb8]" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-base leading-6 font-semibold text-on-surface">No Prescriptions Yet</h4>
+                <p className="text-sm leading-5 text-on-surface-variant max-w-md mx-auto">
+                  You haven't issued any prescriptions yet. Create your first prescription to see it here.
+                </p>
+              </div>
+              <Button
+                onClick={() => navigate('/create')}
+                className="h-10 px-5 bg-[#005eb8] hover:bg-[#00478d] text-white font-semibold text-sm rounded-lg flex items-center gap-2 mx-auto"
+              >
+                <Plus className="h-4 w-4" />
+                Create Prescription
+              </Button>
+            </div>
+          ) : paged.length === 0 ? (
             <div className="p-16 text-center">
               <History className="h-12 w-12 text-[#005eb8]/25 mx-auto mb-4" />
               <h4 className="text-base leading-6 font-semibold text-on-surface">No Prescriptions Found</h4>

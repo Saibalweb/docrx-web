@@ -16,6 +16,7 @@ import {
 } from '@/constants/academic';
 
 interface AcademicDetails {
+  regNo: string;
   degree: string;
   specialisation: string;
   specialisation_degree: string;
@@ -31,6 +32,7 @@ interface AcademicDetailsFormProps {
 
 export function AcademicDetailsForm({ initialDetails, onSave }: AcademicDetailsFormProps) {
   const [details, setDetails] = useState<AcademicDetails>({
+    regNo: '',
     degree: '',
     specialisation: '',
     specialisation_degree: '',
@@ -77,6 +79,10 @@ export function AcademicDetailsForm({ initialDetails, onSave }: AcademicDetailsF
 
   return (
     <div className="space-y-4">
+      <div>
+        <Label htmlFor="regNo">Registration No.</Label>
+        <Input id="regNo" name="regNo" placeholder="e.g. WBMC 12345" value={details.regNo} onChange={handleChange} />
+      </div>
       <div>
         <Label htmlFor="degree">UG Degree</Label>
         <Select value={details.degree} onValueChange={v => setDetails(d => ({ ...d, degree: v }))}>

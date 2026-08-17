@@ -32,11 +32,10 @@ interface BasicDetails {
   name: string;
   email: string;
   phone: string;
-  specialty: string;
-  regNo: string;
 }
 
 interface AcademicDetails {
+  regNo: string;
   degree: string;
   specialisation: string;
   specialisation_degree: string;
@@ -59,8 +58,6 @@ const DEFAULT_BASIC: BasicDetails = {
   name: "",
   email: "",
   phone: "",
-  specialty: "",
-  regNo: "",
 };
 
 export default function Profile() {
@@ -72,7 +69,7 @@ export default function Profile() {
   
   // States
   const [basic, setBasic] = useState<BasicDetails>(DEFAULT_BASIC);
-  const [isEditingBasic, setIsEditingBasic] = useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
   const [tempBasic, setTempBasic] = useState<BasicDetails>(DEFAULT_BASIC);
   const [doctorId, setDoctorId] = useState<number | null>(null);
 
@@ -93,13 +90,12 @@ export default function Profile() {
         name: (userInfo as any).name || "",
         email: (userInfo as any).email || "",
         phone: (userInfo as any).phone || "",
-        specialty: (userInfo as any).specialty || "",
-        regNo: (userInfo as any).reg_no || "",
       };
       setBasic(loadedBasic);
       setTempBasic(loadedBasic);
 
       setAcademicDetails({
+        regNo: (userInfo as any).reg_no || "",
         degree: (userInfo as any).degree || "",
         specialisation: (userInfo as any).specialisation || "",
         specialisation_degree: (userInfo as any).specialistaion_degree || "",
@@ -135,12 +131,10 @@ export default function Profile() {
     try {
       const updatedProfile = await updateProfile(user.id, {
         name: tempBasic.name,
-        specialty: tempBasic.specialty,
-        reg_no: tempBasic.regNo,
       });
 
       setBasic(tempBasic);
-      setIsEditingBasic(false);
+      setIsEditingName(false);
       dispatch(addUserInfo(updatedProfile));
       
       toast({
@@ -161,6 +155,7 @@ export default function Profile() {
     if (!user?.id) return;
     try {
       const updatedProfile = await updateProfile(user.id, {
+        reg_no: details.regNo,
         degree: details.degree,
         specialisation: details.specialisation,
         specialistaion_degree: details.specialisation_degree,
@@ -319,7 +314,7 @@ export default function Profile() {
             <div>
               <h3 className="text-2xl md:text-3xl font-extrabold text-on-surface font-manrope">{basic.name}</h3>
               <p className="text-sm font-semibold text-on-surface-variant mt-1">
-                {basic.specialty} <span className="text-outline mx-1.5">•</span> Reg: {basic.regNo}
+                {academicDetails?.specialisation || academicDetails?.superSpecialisation} <span className="text-outline mx-1.5">•</span> Reg: {academicDetails?.regNo}
               </p>
             </div>
             
@@ -370,103 +365,61 @@ export default function Profile() {
                   <User className="h-5 w-5 text-primary shrink-0" />
                   Basic Details
                 </h4>
-                {!isEditingBasic ? (
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => setIsEditingBasic(true)}
-                    className="h-9 border-primary text-primary hover:bg-primary/5 font-bold rounded-lg text-xs"
-                  >
-                    Edit Info
-                  </Button>
-                ) : (
-                  <div className="flex gap-2">
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      onClick={() => {
-                        setTempBasic(basic);
-                        setIsEditingBasic(false);
-                      }}
-                      className="h-9 font-bold rounded-lg text-xs"
-                    >
-                      Cancel
-                    </Button>
-                    <Button 
-                      size="sm"
-                      onClick={handleSaveBasic}
-                      className="h-9 bg-primary hover:bg-primary-container text-white font-bold rounded-lg text-xs"
-                    >
-                      Save
-                    </Button>
-                  </div>
-                )}
               </div>
 
-              {isEditingBasic ? (
-                <form onSubmit={handleSaveBasic} className="space-y-4">
-                  <div className="space-y-1">
-                    <Label htmlFor="edit-name" className="text-xs font-bold text-on-surface-variant">Full Name</Label>
-                    <Input 
-                      id="edit-name"
-                      value={tempBasic.name} 
-                      onChange={(e) => setTempBasic({...tempBasic, name: e.target.value})}
-                      className="h-11 border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg"
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <Label htmlFor="edit-specialty" className="text-xs font-bold text-on-surface-variant">Speciality</Label>
-                      <Input 
-                        id="edit-specialty"
-                        value={tempBasic.specialty} 
-                        onChange={(e) => setTempBasic({...tempBasic, specialty: e.target.value})}
-                        className="h-11 border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg"
-                      />
+              <div className="space-y-5">
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold text-on-surface-variant">Full Name</Label>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      {isEditingName ? (
+                        <Input 
+                          id="edit-name"
+                          value={tempBasic.name} 
+                          onChange={(e) => setTempBasic({...tempBasic, name: e.target.value})}
+                          className="h-11 border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg"
+                        />
+                      ) : (
+                        <Input 
+                          disabled 
+                          value={basic.name} 
+                          className="h-11 bg-surface-container-low border-outline-variant rounded-lg text-on-surface cursor-not-allowed font-medium"
+                        />
+                      )}
                     </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="edit-reg" className="text-xs font-bold text-on-surface-variant">Registration No.</Label>
-                      <Input 
-                        id="edit-reg"
-                        value={tempBasic.regNo} 
-                        onChange={(e) => setTempBasic({...tempBasic, regNo: e.target.value})}
-                        className="h-11 border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg"
-                      />
-                    </div>
+                    {isEditingName ? (
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="ghost"
+                          onClick={() => {
+                            setTempBasic(basic);
+                            setIsEditingName(false);
+                          }}
+                          className="h-11 font-bold rounded-lg text-xs"
+                        >
+                          Cancel
+                        </Button>
+                        <Button 
+                          onClick={handleSaveBasic}
+                          className="h-11 bg-primary hover:bg-primary-container text-white font-bold rounded-lg text-xs"
+                        >
+                          Save
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button 
+                        variant="outline"
+                        onClick={() => setIsEditingName(true)}
+                        className="h-11 border-primary text-primary hover:bg-primary/5 font-bold rounded-lg px-4"
+                      >
+                        Edit
+                      </Button>
+                    )}
                   </div>
-                </form>
-              ) : (
-                <div className="space-y-5">
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold text-on-surface-variant">Full Name</Label>
-                    <Input 
-                      disabled 
-                      value={basic.name} 
-                      className="h-11 bg-surface-container-low border-outline-variant rounded-lg text-on-surface cursor-not-allowed font-medium"
-                    />
-                  </div>
+                </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <Label className="text-xs font-bold text-on-surface-variant">Speciality</Label>
-                      <Input 
-                        disabled 
-                        value={basic.specialty} 
-                        className="h-11 bg-surface-container-low border-outline-variant rounded-lg text-on-surface cursor-not-allowed font-medium"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-bold text-on-surface-variant">Registration No.</Label>
-                      <Input 
-                        disabled 
-                        value={basic.regNo} 
-                        className="h-11 bg-surface-container-low border-outline-variant rounded-lg text-on-surface cursor-not-allowed font-medium"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold text-on-surface-variant">Email ID</Label>
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold text-on-surface-variant">Email ID</Label>
                     <div className="flex gap-2">
                       <div className="relative flex-1">
                         <Input 
@@ -511,7 +464,6 @@ export default function Profile() {
                     </div>
                   </div>
                 </div>
-              )}
             </div>
 
             {/* Academic Details Card */}
@@ -533,8 +485,23 @@ export default function Profile() {
 
               {/* Dynamic Academic List */}
               <div className="space-y-4">
-                {academicDetails && (academicDetails.degree || academicDetails.specialisation || academicDetails.specialisation_degree || academicDetails.superSpecialisation || academicDetails.superSpecialisation_degree) ? (
+                {academicDetails && (academicDetails.regNo || academicDetails.degree || academicDetails.specialisation || academicDetails.specialisation_degree || academicDetails.superSpecialisation || academicDetails.superSpecialisation_degree) ? (
                   <div className="space-y-4">
+                    {/* Registration */}
+                    {academicDetails.regNo && (
+                      <div className="flex items-start gap-4 p-4 border border-outline-variant/40 rounded-xl hover:border-primary/20 transition-all bg-surface-container-low/10">
+                        <div className="p-2.5 bg-primary/5 text-primary rounded-xl shrink-0">
+                          <ShieldCheck className="h-5 w-5" />
+                        </div>
+                        <div className="space-y-0.5">
+                          <p className="font-bold text-on-surface text-base">
+                            Reg: {academicDetails.regNo}
+                          </p>
+                          <p className="text-xs text-outline font-medium">Medical Registration</p>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Saved details */}
                     {academicDetails.degree && (
                       <div className="flex items-start gap-4 p-4 border border-outline-variant/40 rounded-xl hover:border-primary/20 transition-all bg-surface-container-low/10">
@@ -593,7 +560,7 @@ export default function Profile() {
                     <div className="space-y-1">
                       <p className="font-bold text-on-surface text-sm">No Academic Details Saved</p>
                       <p className="text-xs text-outline leading-relaxed max-w-[240px]">
-                        Add your degree and specialization details to display on your profile.
+                        Add your registration, degree and specialization details to display on your profile.
                       </p>
                     </div>
                     <Button

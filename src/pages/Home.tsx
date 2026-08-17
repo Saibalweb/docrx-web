@@ -19,9 +19,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { useAppSelector } from '@/store/hooks';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
+  const userInfo = useAppSelector((state) => state.auth.userInfo);
+  const doctorName = userInfo?.name || 'Doctor';
 
   const scheduleItems = [
     {
@@ -79,7 +82,7 @@ export default function Home() {
                 Physician Dashboard
               </Badge>
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Welcome back, Dr. Saibal Kole</h1>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Welcome back, Dr. {doctorName}</h1>
             <p className="text-blue-100 text-sm md:text-base">
               You have <span className="font-bold text-white">12 Appointments</span> and <span className="font-bold text-white">4 Pending Reviews</span> for today.
             </p>

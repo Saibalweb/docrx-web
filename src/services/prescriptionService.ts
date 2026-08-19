@@ -225,20 +225,24 @@ export async function savePrescriptionTransaction(
  */
 function mapRowToSavedPrescription(rx: any): SavedPrescription {
   const patient = rx.patient;
-  // medical_history is one-to-many per patient — take the latest entry
-  const histories: any[] = patient?.medical_history || [];
-  const latestHistory = [...histories].sort(
-    (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
-  );
+  // medical_history is unique per patient — Supabase returns it as a single
+  // object. Handle an array shape too (if the constraint is ever dropped),
+  // taking the latest entry in that case.
+  const rawHistory = patient?.medical_history;
+  const latestHistory: any = Array.isArray(rawHistory)
+    ? [...rawHistory].sort(
+        (a, b) => new Date(b?.created_at || 0).getTime() - new Date(a?.created_at || 0).getTime()
+      )[0]
+    : rawHistory;
 
   const medicalHistory: MedicalHistory = {};
-  if (latestHistory[0]) {
-    medicalHistory.chronicDisease = arrayToString(latestHistory[0].chronic_disease);
-    medicalHistory.allergy = arrayToString(latestHistory[0].allergy);
-    medicalHistory.familyDisease = arrayToString(latestHistory[0].family_disease);
-    medicalHistory.previousSurgery = arrayToString(latestHistory[0].previous_surgery);
-    medicalHistory.drugHistory = arrayToString(latestHistory[0].drug_history);
-    medicalHistory.socialHistory = arrayToString(latestHistory[0].social_history);
+  if (latestHistory) {
+    medicalHistory.chronicDisease = arrayToString(latestHistory.chronic_disease);
+    medicalHistory.allergy = arrayToString(latestHistory.allergy);
+    medicalHistory.familyDisease = arrayToString(latestHistory.family_disease);
+    medicalHistory.previousSurgery = arrayToString(latestHistory.previous_surgery);
+    medicalHistory.drugHistory = arrayToString(latestHistory.drug_history);
+    medicalHistory.socialHistory = arrayToString(latestHistory.social_history);
   }
 
   return {

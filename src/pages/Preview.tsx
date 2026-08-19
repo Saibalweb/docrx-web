@@ -25,6 +25,7 @@ import { getPrescriptionById } from '@/services/prescriptionService';
 export default function PreviewPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  console.log("location",location);
   const params = useParams<{ id?: string }>();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
@@ -67,16 +68,22 @@ export default function PreviewPage() {
         }
 
         const saved = await getPrescriptionById(numericId);
+        console.log("DEBUG: Saved data:", saved);
         setData(saved.payload);
 
-        // Find matching address
-        const addressId = saved.payload.prescribePatient.doctorChamberAddressId;
-        if (addresses && addressId) {
-          const matchedAddr = addresses.find((a) => a.id === addressId);
-          if (matchedAddr) setSelectedAddress(matchedAddr);
-          else if (addresses.length > 0) setSelectedAddress(addresses[0]);
-        } else if (addresses && addresses.length > 0) {
-          setSelectedAddress(addresses[0]);
+        // Prefer the chamber address fetched with the prescription (accurate),
+        // falling back to the doctor's cached address list only if unavailable.
+        if (saved.chamberAddress) {
+          setSelectedAddress(saved.chamberAddress);
+        } else {
+          const addressId = saved.payload.prescribePatient.doctorChamberAddressId;
+          if (addresses && addressId) {
+            const matchedAddr = addresses.find((a) => a.id === addressId);
+            if (matchedAddr) setSelectedAddress(matchedAddr);
+            else if (addresses.length > 0) setSelectedAddress(addresses[0]);
+          } else if (addresses && addresses.length > 0) {
+            setSelectedAddress(addresses[0]);
+          }
         }
       } catch (err: any) {
         console.error('Failed to fetch prescription by ID:', err);
@@ -144,10 +151,10 @@ export default function PreviewPage() {
             body * {
               visibility: hidden !important;
             }
-            #preview-document-container, #preview-document-container * {
+            #prescription-print-area, #prescription-print-area * {
               visibility: visible !important;
             }
-            #preview-document-container {
+            #prescription-print-area {
               position: absolute;
               left: 0;
               top: 0;
@@ -157,7 +164,13 @@ export default function PreviewPage() {
               box-shadow: none !important;
               border: none !important;
             }
-            header, .no-print {
+            #prescription-print-area .shadow-md {
+              box-shadow: none !important;
+            }
+            #prescription-print-area .sticky {
+              position: static !important;
+            }
+            header, .no-print, #preview-document-container > p {
               display: none !important;
             }
           }
@@ -287,7 +300,9 @@ export default function PreviewPage() {
               </div>
             ) : hasData ? (
               <>
-                <PrescriptionPreview data={data!} selectedAddress={selectedAddress} />
+                <div id="prescription-print-area">
+                  <PrescriptionPreview data={data!} selectedAddress={selectedAddress} />
+                </div>
                 <p className="text-center text-xs text-on-surface-variant mt-6 italic">
                   End of Prescription Document Preview
                 </p>

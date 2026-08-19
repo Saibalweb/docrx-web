@@ -1,3 +1,5 @@
+import type { DBAddressItem } from "@/types/profile";
+
 export interface MedicineItem {
   name: string;
   frequency: string; 
@@ -41,10 +43,13 @@ export interface PrescriptionPayload {
   prescribePatient: PrescribePatient;
 }
 
+export type DBChamberAddress = DBAddressItem;
+
 export interface SavedPrescription {
   id: string;
   createdAt: string;
   payload: PrescriptionPayload;
+  chamberAddress?: DBChamberAddress | null;
 }
 
 export type CreateSection =

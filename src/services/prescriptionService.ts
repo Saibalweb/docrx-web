@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import type { PrescriptionPayload, MedicalHistory, MedicineItem, SavedPrescription } from "@/types/prescription";
+import type { PrescriptionPayload, MedicalHistory, MedicineItem, SavedPrescription, DBChamberAddress } from "@/types/prescription";
 
 export interface DBPatient {
   id: number;
@@ -223,6 +223,25 @@ export async function savePrescriptionTransaction(
  * Maps a joined prescription row (with patient, medical_history, medicine_pres)
  * to the SavedPrescription shape used across the UI.
  */
+function normalizeChamberAddress(addr: Partial<DBChamberAddress> | Partial<DBChamberAddress>[] | null | undefined): DBChamberAddress | null {
+  if (!addr || (Array.isArray(addr) && addr.length === 0)) return null;
+  const a = Array.isArray(addr) ? addr[0] : addr;
+  return {
+    id: a.id,
+    created_at: a.created_at,
+    updated_at: a.updated_at,
+    streetName: a.streetName ?? a.street_name ?? "",
+    dispensaryName: a.dispensaryName ?? a.dispensary_name ?? "",
+    city: a.city ?? "",
+    state: a.state ?? "",
+    postal: a.postal ?? "",
+    practiceDays: a.practiceDays ?? a.practice_days ?? [],
+    startTime: a.startTime ?? a.start_time ?? "",
+    endTime: a.endTime ?? a.end_time ?? "",
+    doctor_id: a.doctor_id,
+  };
+}
+
 function mapRowToSavedPrescription(rx: any): SavedPrescription {
   const patient = rx.patient;
   // medical_history is unique per patient — Supabase returns it as a single
@@ -248,6 +267,7 @@ function mapRowToSavedPrescription(rx: any): SavedPrescription {
   return {
     id: String(rx.id),
     createdAt: rx.created_at,
+    chamberAddress: normalizeChamberAddress(rx.address),
     payload: {
       patientDetails: {
         id: patient?.id,
@@ -288,7 +308,8 @@ export async function getPrescriptionsByDoctorId(doctorId: number): Promise<Save
     .select(`
       *,
       patient (*, medical_history (*)),
-      medicine_pres (*)
+      medicine_pres (*),
+      address!prescription_doctor_chamber_add_fkey (*)
     `)
     .eq("doctor_id", doctorId)
     .order("created_at", { ascending: false });
@@ -310,7 +331,8 @@ export async function getPrescriptionById(prescriptionId: number): Promise<Saved
     .select(`
       *,
       patient (*, medical_history (*)),
-      medicine_pres (*)
+      medicine_pres (*),
+      address!prescription_doctor_chamber_add_fkey (*)
     `)
     .eq("id", prescriptionId)
     .single();

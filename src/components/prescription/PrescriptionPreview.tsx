@@ -11,6 +11,7 @@ interface PrescriptionPreviewProps {
 }
 
 export function PrescriptionPreview({ data, selectedAddress }: PrescriptionPreviewProps) {
+  console.log(selectedAddress);
   const p = data;
 
   // Read doctor info directly from Redux global store (hydrated on auth load/updates)
@@ -231,7 +232,7 @@ export function PrescriptionPreview({ data, selectedAddress }: PrescriptionPrevi
                 <p className="font-medium text-outline">{selectedAddress.state} — {selectedAddress.postal}</p>
               </>
             ) : (
-              <p className="font-medium text-outline italic">No chamber address selected</p>
+              <p className="font-medium text-outline italic"> </p>
             )}
           </div>
           <div className="text-center w-32">

@@ -168,7 +168,7 @@ export default function RecentPage() {
 
   const handleView = (px: SavedPrescription) => {
     navigate(`/preview/${px.id}`, {
-      state: { payload: px.payload, id: px.id }
+      state: { payload: px.payload, id: px.id, selectedAddress: px.chamberAddress ?? undefined }
     });
   };
 

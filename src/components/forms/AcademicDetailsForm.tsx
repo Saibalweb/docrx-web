@@ -80,11 +80,11 @@ export function AcademicDetailsForm({ initialDetails, onSave }: AcademicDetailsF
   return (
     <div className="space-y-4">
       <div>
-        <Label htmlFor="regNo">Registration No.</Label>
+        <Label htmlFor="regNo" className="block text-label-md font-bold text-on-surface-variant mb-2">Registration No.</Label>
         <Input id="regNo" name="regNo" placeholder="e.g. WBMC 12345" value={details.regNo} onChange={handleChange} />
       </div>
       <div>
-        <Label htmlFor="degree">UG Degree</Label>
+        <Label htmlFor="degree" className="block text-label-md font-bold text-on-surface-variant mb-2">UG Degree</Label>
         <Select value={details.degree} onValueChange={v => setDetails(d => ({ ...d, degree: v }))}>
           <SelectTrigger>
             <SelectValue placeholder="Select UG Degree" />
@@ -100,7 +100,7 @@ export function AcademicDetailsForm({ initialDetails, onSave }: AcademicDetailsF
         </Select>
       </div>
       <div>
-        <Label htmlFor="specialisation_degree">PG Degree</Label>
+        <Label htmlFor="specialisation_degree" className="block text-label-md font-bold text-on-surface-variant mb-2">PG Degree</Label>
         <Select value={details.specialisation_degree} onValueChange={v => setDetails(d => ({ ...d, specialisation_degree: v, specialisation: '' }))}>
           <SelectTrigger>
             <SelectValue placeholder="Select PG Degree" />
@@ -116,7 +116,7 @@ export function AcademicDetailsForm({ initialDetails, onSave }: AcademicDetailsF
         </Select>
       </div>
       <div>
-        <Label htmlFor="specialisation">PG Speciality</Label>
+        <Label htmlFor="specialisation" className="block text-label-md font-bold text-on-surface-variant mb-2">PG Speciality</Label>
         <Select value={details.specialisation} onValueChange={v => setDetails(d => ({ ...d, specialisation: v }))} disabled={!details.specialisation_degree}>
           <SelectTrigger>
             <SelectValue placeholder="Select PG Speciality" />
@@ -132,7 +132,7 @@ export function AcademicDetailsForm({ initialDetails, onSave }: AcademicDetailsF
         </Select>
       </div>
       <div>
-        <Label htmlFor="superSpecialisation_degree">Super Speciality Degree</Label>
+        <Label htmlFor="superSpecialisation_degree" className="block text-label-md font-bold text-on-surface-variant mb-2">Super Speciality Degree</Label>
         <Select value={details.superSpecialisation_degree} onValueChange={v => setDetails(d => ({ ...d, superSpecialisation_degree: v, superSpecialisation: '' }))}>
           <SelectTrigger>
             <SelectValue placeholder="Select Super Speciality Degree" />
@@ -148,7 +148,7 @@ export function AcademicDetailsForm({ initialDetails, onSave }: AcademicDetailsF
         </Select>
       </div>
       <div>
-        <Label htmlFor="superSpecialisation">Super Speciality</Label>
+        <Label htmlFor="superSpecialisation" className="block text-label-md font-bold text-on-surface-variant mb-2">Super Speciality</Label>
         <Select value={details.superSpecialisation} onValueChange={v => setDetails(d => ({ ...d, superSpecialisation: v }))} disabled={!details.superSpecialisation_degree}>
           <SelectTrigger>
             <SelectValue placeholder="Select Super Speciality" />
@@ -164,7 +164,7 @@ export function AcademicDetailsForm({ initialDetails, onSave }: AcademicDetailsF
         </Select>
       </div>
       <div>
-        <Label htmlFor="otherDetails">Other Details</Label>
+        <Label htmlFor="otherDetails" className="block text-label-md font-bold text-on-surface-variant mb-2">Other Details</Label>
         <Input id="otherDetails" name="otherDetails" placeholder="e.g. Gold Medal" value={details.otherDetails} onChange={handleChange} />
       </div>
       <Button type="button" onClick={handleSave} disabled={saving} className="mt-2">

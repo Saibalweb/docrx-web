@@ -83,59 +83,157 @@ export function AddressSection({ addresses, onAddAddress }: AddressSectionProps)
     }
   };
 
+  const inputClass =
+    "w-full h-12 px-4 rounded-lg border border-outline-variant focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 outline-none transition-all placeholder:text-outline/50 bg-white";
+
   return (
-    <div className="space-y-4">
-      <Button variant="link" type="button" onClick={() => setShowForm(!showForm)} className="text-primary text-lg font-semibold">+ Add Address</Button>
+    <div className="space-y-6">
+      <Button
+        variant="link"
+        type="button"
+        onClick={() => setShowForm(!showForm)}
+        className="text-primary text-base font-semibold p-0 h-auto"
+      >
+        + Add Address
+      </Button>
+
       {showForm && (
-        <div className="space-y-2 border rounded-lg p-4 bg-muted/40">
-          <Label>Dispensary Name</Label>
-          <Input name="dispensaryName" value={form.dispensaryName} onChange={handleChange} placeholder="e.g. JivanSeva Clinic" />
-          <Label>Street Name</Label>
-          <Input name="streetName" value={form.streetName} onChange={handleChange} placeholder="e.g. Bargachia" />
-          <Label>City</Label>
-          <Input name="city" value={form.city} onChange={handleChange} placeholder="e.g. Bargachia" />
-          <Label>State</Label>
-          <Input name="state" value={form.state} onChange={handleChange} placeholder="e.g. West Bengal" />
-          <Label>Postal Code</Label>
-          <Input name="postal" value={form.postal} onChange={handleChange} placeholder="e.g. 711404" />
-          <Label>Practice Days</Label>
-          <div className="flex flex-wrap gap-2 mb-2">
-            {DAYS.map((day) => (
-              <label key={day} className="flex items-center gap-1 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.practiceDays.includes(day)}
-                  onChange={() => handleDayToggle(day)}
-                  className="accent-primary"
+        <div className="space-y-5 border border-outline-variant rounded-xl p-5 bg-white shadow-sm">
+          <div>
+            <Label htmlFor="dispensaryName" className="block text-label-md font-bold text-on-surface-variant mb-2">
+              Dispensary Name
+            </Label>
+            <Input
+              id="dispensaryName"
+              className={inputClass}
+              name="dispensaryName"
+              value={form.dispensaryName}
+              onChange={handleChange}
+              placeholder="e.g. JivanSeva Clinic"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="streetName" className="block text-label-md font-bold text-on-surface-variant mb-2">
+              Street Name
+            </Label>
+            <Input
+              id="streetName"
+              className={inputClass}
+              name="streetName"
+              value={form.streetName}
+              onChange={handleChange}
+              placeholder="e.g. Bargachia"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="city" className="block text-label-md font-bold text-on-surface-variant mb-2">
+                City
+              </Label>
+              <Input
+                id="city"
+                className={inputClass}
+                name="city"
+                value={form.city}
+                onChange={handleChange}
+                placeholder="e.g. Bargachia"
+              />
+            </div>
+            <div>
+              <Label htmlFor="state" className="block text-label-md font-bold text-on-surface-variant mb-2">
+                State
+              </Label>
+              <Input
+                id="state"
+                className={inputClass}
+                name="state"
+                value={form.state}
+                onChange={handleChange}
+                placeholder="e.g. West Bengal"
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="postal" className="block text-label-md font-bold text-on-surface-variant mb-2">
+              Postal Code
+            </Label>
+            <Input
+              id="postal"
+              className={inputClass}
+              name="postal"
+              value={form.postal}
+              onChange={handleChange}
+              placeholder="e.g. 711404"
+            />
+          </div>
+
+          <div>
+            <Label className="block text-label-md font-bold text-on-surface-variant mb-3">Practice Days</Label>
+            <div className="flex flex-wrap gap-2">
+              {DAYS.map((day) => (
+                <label
+                  key={day}
+                  className="flex items-center gap-2 px-3 h-10 rounded-lg border border-outline-variant bg-white cursor-pointer transition-colors hover:border-primary/40 has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+                >
+                  <input
+                    type="checkbox"
+                    checked={form.practiceDays.includes(day)}
+                    onChange={() => handleDayToggle(day)}
+                    className="accent-primary h-4 w-4"
+                  />
+                  <span className="text-body-md font-medium text-on-surface">{day}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <Label className="block text-label-md font-bold text-on-surface-variant mb-2">Practice Hours</Label>
+            <div className="flex gap-3">
+              <div className="flex-1">
+                <Input
+                  className={inputClass}
+                  name="startTime"
+                  value={form.practiceHours.startTime}
+                  onChange={handleHoursChange}
+                  placeholder="Start Time"
                 />
-                <span>{day}</span>
-              </label>
-            ))}
+              </div>
+              <span className="self-center text-on-surface-variant font-semibold">—</span>
+              <div className="flex-1">
+                <Input
+                  className={inputClass}
+                  name="endTime"
+                  value={form.practiceHours.endTime}
+                  onChange={handleHoursChange}
+                  placeholder="End Time"
+                />
+              </div>
+            </div>
           </div>
-          <Label>Practice Hours</Label>
-          <div className="flex gap-2">
-            <Input name="startTime" value={form.practiceHours.startTime} onChange={handleHoursChange} placeholder="Start Time e.g. 7.00 am" />
-            <span className="self-center">-</span>
-            <Input name="endTime" value={form.practiceHours.endTime} onChange={handleHoursChange} placeholder="End Time e.g. 4.00 pm" />
-          </div>
-          <Button type="button" onClick={handleAdd} disabled={adding} className="mt-2">
-            {adding ? 'Adding...' : 'Add'}
+
+          <Button type="button" onClick={handleAdd} disabled={adding} className="w-full h-12 rounded-xl font-bold">
+            {adding ? 'Adding...' : 'Add Address'}
           </Button>
         </div>
       )}
+
       <div className="space-y-4">
         {addresses.map((a, i) => (
-          <div key={i} className="border rounded-lg p-4 bg-muted/40">
+          <div key={i} className="border border-outline-variant rounded-xl p-5 bg-white shadow-sm">
             <div className="flex items-center gap-2 mb-2">
               <span className="w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center">
                 <span className="w-3 h-3 rounded-full bg-primary/60"></span>
               </span>
-              <span className="font-semibold text-lg">{a.dispensaryName}</span>
+              <span className="font-semibold text-lg text-on-surface">{a.dispensaryName}</span>
             </div>
-            <div className="text-base">{a.streetName}</div>
-            <div className="text-base">{a.city}, {a.state}-{a.postal}</div>
-            <div className="text-base">{a.practiceDays.join(' ')}</div>
-            <div className="text-base">{a.practiceHours.startTime} - {a.practiceHours.endTime}</div>
+            <div className="text-body-md text-on-surface-variant">{a.streetName}</div>
+            <div className="text-body-md text-on-surface-variant">{a.city}, {a.state}-{a.postal}</div>
+            <div className="text-body-md text-on-surface-variant">{a.practiceDays.join(' ')}</div>
+            <div className="text-body-md text-on-surface-variant">{a.practiceHours.startTime} - {a.practiceHours.endTime}</div>
           </div>
         ))}
       </div>

@@ -103,8 +103,6 @@ export default function Home() {
         {/* Decorative background glow */}
         <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
       </div>
-
-      {/* Quick Actions Grid */}
       <section className="space-y-4">
         <h2 className="text-xl font-bold tracking-tight text-foreground">Quick Actions</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">

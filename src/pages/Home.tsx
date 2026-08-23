@@ -99,8 +99,6 @@ export default function Home() {
             </div>
           </div>
         </div>
-
-        {/* Decorative background glow */}
         <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
       </div>
       <section className="space-y-4">

@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { AcademicDetailsForm } from "@/components/forms/AcademicDetailsForm";
 import { AddressSection } from "@/components/forms/AddressSection";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { addUserInfo, setAddresses as setStoreAddresses } from "@/store/authSlice";
+import { addUserInfo, setAddresses as setStoreAddresses, setSelectedAddressId } from "@/store/authSlice";
 import { 
   updateProfile, 
   getAddressesByDoctorId, 
@@ -45,6 +45,7 @@ interface AcademicDetails {
 }
 
 interface AddressItem {
+  id?: number;
   streetName: string;
   dispensaryName: string;
   city: string;
@@ -66,6 +67,7 @@ export default function Profile() {
   const user = useAppSelector((state) => state.auth.user);
   const userInfo = useAppSelector((state) => state.auth.userInfo);
   const storeAddresses = useAppSelector((state) => state.auth.addresses);
+  const selectedAddressId = useAppSelector((state) => state.auth.selectedAddressId);
   
   // States
   const [basic, setBasic] = useState<BasicDetails>(DEFAULT_BASIC);
@@ -110,6 +112,7 @@ export default function Profile() {
   useEffect(() => {
     if (storeAddresses) {
       setAddresses(storeAddresses.map(addr => ({
+        id: addr.id,
         streetName: addr.streetName || "",
         dispensaryName: addr.dispensaryName || "",
         city: addr.city || "",
@@ -221,6 +224,15 @@ export default function Profile() {
         variant: "destructive"
       });
     }
+  };
+
+  const handleSetCurrentAddress = (addr: AddressItem) => {
+    if (!addr.id) return;
+    dispatch(setSelectedAddressId(addr.id));
+    toast({
+      title: "Current Address Updated",
+      description: `"${addr.dispensaryName}" is now your current practice address.`,
+    });
   };
 
   // Trigger verification modal
@@ -600,12 +612,14 @@ export default function Profile() {
               {/* Dynamic / Saved Addresses */}
               <div className="space-y-4">
                 {addresses.length > 0 ? (
-                  addresses.map((addr, i) => (
+                  addresses.map((addr, i) => {
+                    const isCurrent = addr.id ? addr.id === selectedAddressId : i === 0;
+                    return (
                     <div key={i} className="p-4 bg-surface-container-low/20 rounded-xl border border-outline-variant/30 relative hover:border-primary/20 transition-all">
                       <span className={`absolute top-4 right-4 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wide ${
-                        i === 0 ? "bg-primary text-white" : "bg-surface-container text-on-surface-variant"
+                        isCurrent ? "bg-primary text-white" : "bg-surface-container text-on-surface-variant"
                       }`}>
-                        {i === 0 ? "Primary Clinic" : "Practice Location"}
+                        {isCurrent ? "Current Address" : "Practice Location"}
                       </span>
                       <p className="font-bold text-on-surface text-base mt-2">{addr.dispensaryName}</p>
                       <p className="text-sm text-on-surface-variant mt-1.5 leading-relaxed">
@@ -616,8 +630,26 @@ export default function Profile() {
                         <span>Days: {addr.practiceDays?.join(", ") || "All days"}</span>
                         <span>{addr.practiceHours?.startTime && `${addr.practiceHours.startTime} - ${addr.practiceHours.endTime}`}</span>
                       </div>
+                      <div className="mt-3 pt-3 border-t border-outline-variant/20">
+                        {isCurrent ? (
+                          <span className="text-xs font-bold text-primary flex items-center gap-1.5">
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            This is your current practice address
+                          </span>
+                        ) : (
+                          <Button
+                            onClick={() => handleSetCurrentAddress(addr)}
+                            size="sm"
+                            variant="outline"
+                            className="text-xs font-bold border-primary text-primary hover:bg-primary/5 rounded-lg px-3 h-8"
+                          >
+                            Set as Current
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                  ))
+                    );
+                  })
                 ) : (
                   // Empty State for Addresses
                   <div className="flex flex-col items-center justify-center p-8 rounded-xl border border-dashed border-outline-variant/60 bg-surface-container-low/10 text-center space-y-3">
@@ -774,7 +806,12 @@ export default function Profile() {
               Manage Practice Addresses
             </DialogTitle>
           </DialogHeader>
-          <AddressSection addresses={addresses} onAddAddress={handleSaveAddress} />
+          <AddressSection
+            addresses={addresses}
+            onAddAddress={handleSaveAddress}
+            selectedId={selectedAddressId}
+            onSelectCurrent={handleSetCurrentAddress}
+          />
         </DialogContent>
       </Dialog>
     </>

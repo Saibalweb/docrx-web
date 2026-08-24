@@ -10,6 +10,7 @@ interface PracticeHours {
 }
 
 interface AddressItem {
+  id?: number;
   streetName: string;
   dispensaryName: string;
   city: string;
@@ -24,9 +25,11 @@ const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 interface AddressSectionProps {
   addresses: AddressItem[];
   onAddAddress: (address: AddressItem) => Promise<void> | void;
+  selectedId?: number | null;
+  onSelectCurrent?: (address: AddressItem) => void;
 }
 
-export function AddressSection({ addresses, onAddAddress }: AddressSectionProps) {
+export function AddressSection({ addresses, onAddAddress, selectedId, onSelectCurrent }: AddressSectionProps) {
   const [showForm, setShowForm] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<AddressItem>({
@@ -222,20 +225,41 @@ export function AddressSection({ addresses, onAddAddress }: AddressSectionProps)
       )}
 
       <div className="space-y-4">
-        {addresses.map((a, i) => (
+        {addresses.map((a, i) => {
+          const isCurrent = a.id ? a.id === selectedId : i === 0;
+          return (
           <div key={i} className="border border-outline-variant rounded-xl p-5 bg-white shadow-sm">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center">
-                <span className="w-3 h-3 rounded-full bg-primary/60"></span>
-              </span>
-              <span className="font-semibold text-lg text-on-surface">{a.dispensaryName}</span>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center">
+                  <span className={`w-3 h-3 rounded-full ${isCurrent ? "bg-primary" : "bg-primary/30"}`}></span>
+                </span>
+                <span className="font-semibold text-lg text-on-surface">{a.dispensaryName}</span>
+                {isCurrent && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wide bg-primary text-white">
+                    Current
+                  </span>
+                )}
+              </div>
+              {!isCurrent && onSelectCurrent && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onSelectCurrent(a)}
+                  className="text-xs font-bold border-primary text-primary hover:bg-primary/5 rounded-lg px-3 h-8"
+                >
+                  Set as Current
+                </Button>
+              )}
             </div>
             <div className="text-body-md text-on-surface-variant">{a.streetName}</div>
             <div className="text-body-md text-on-surface-variant">{a.city}, {a.state}-{a.postal}</div>
             <div className="text-body-md text-on-surface-variant">{a.practiceDays.join(' ')}</div>
             <div className="text-body-md text-on-surface-variant">{a.practiceHours.startTime} - {a.practiceHours.endTime}</div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

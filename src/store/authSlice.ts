@@ -2,12 +2,24 @@ import { AuthState, User } from "@/types/auth";
 import type { DBAddressItem } from "@/types/profile";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
+const SELECTED_ADDRESS_KEY = 'docrx_selected_address_id';
+
+const loadSelectedAddressId = (): number | null => {
+  try {
+    const raw = localStorage.getItem(SELECTED_ADDRESS_KEY);
+    return raw ? Number(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
 const initialAuthState: AuthState = {
   initialized: false,
   isAuthenticated: false,
   user: null,
   userInfo: null,
   addresses: null,
+  selectedAddressId: loadSelectedAddressId(),
   loading: false,
   error: null,
 };
@@ -32,11 +44,15 @@ const authSlice = createSlice({
     setAddresses: (state: AuthState, action: PayloadAction<DBAddressItem[]>) => {
       state.addresses = action.payload;
     },
+    setSelectedAddressId: (state: AuthState, action: PayloadAction<number>) => {
+      state.selectedAddressId = action.payload;
+      localStorage.setItem(SELECTED_ADDRESS_KEY, String(action.payload));
+    },
     logout: (state: AuthState) => {
       return { ...initialAuthState, initialized: true };
     },
   },
 });
 
-export const { login, logout, addUserInfo, setAddresses, setInitialized } = authSlice.actions;
+export const { login, logout, addUserInfo, setAddresses, setSelectedAddressId, setInitialized } = authSlice.actions;
 export default authSlice.reducer;

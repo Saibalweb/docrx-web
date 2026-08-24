@@ -30,6 +30,7 @@ export interface AuthState {
   user: User | null;
   userInfo: UserInfo | null;
   addresses?: DBAddressItem[] | null;
+  selectedAddressId?: number | null;
   loading: boolean;
   error: string | null;
 }

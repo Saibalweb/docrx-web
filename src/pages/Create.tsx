@@ -19,7 +19,7 @@ import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { getAddressesByDoctorId } from '@/services/profileService';
 import type { DBAddressItem } from '@/types/profile';
 import { savePrescriptionTransaction } from '@/services/prescriptionService';
-import { setAddresses } from '@/store/authSlice';
+import { setAddresses, setSelectedAddressId } from '@/store/authSlice';
 import { useNavigate } from 'react-router-dom';
 import {
   DropdownMenu,
@@ -37,11 +37,11 @@ export default function CreatePage() {
   const user = useAppSelector((state) => state.auth.user);
   const userInfo = useAppSelector((state) => state.auth.userInfo);
   const addresses = useAppSelector((state) => state.auth.addresses);
-  const [selectedAddress, setSelectedAddress] = useState<DBAddressItem | null>(addresses?.[0] || null);
+  const selectedAddressId = useAppSelector((state) => state.auth.selectedAddressId);
+  const [selectedAddress, setSelectedAddress] = useState<DBAddressItem | null>(null);
   const [saving, setSaving] = useState(false);
   const [loadingAddresses, setLoadingAddresses] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  console.log(userInfo)
 
   useEffect(() => {
     const fetchAddressesIfNeeded = async () => {
@@ -62,16 +62,20 @@ export default function CreatePage() {
 
   useEffect(() => {
     if (addresses && addresses.length > 0) {
-      if (!selectedAddress || !addresses.some(a => a.id === selectedAddress.id)) {
+      const fromStore = selectedAddressId ? addresses.find(a => a.id === selectedAddressId) : undefined;
+      if (fromStore) {
+        setSelectedAddress(fromStore);
+      } else if (!selectedAddress || !addresses.some(a => a.id === selectedAddress.id)) {
         setSelectedAddress(addresses[0]);
       }
     } else if (addresses && addresses.length === 0) {
       setSelectedAddress(null);
     }
-  }, [addresses, selectedAddress]);
+  }, [addresses, selectedAddress, selectedAddressId]);
 
   const handleSelectAddress = (addr: DBAddressItem) => {
     setSelectedAddress(addr);
+    dispatch(setSelectedAddressId(addr.id));
     updatePrescribe({
       doctorChamberAddressId: addr.id,
       doctorChamberAddress: `${addr.dispensaryName}, ${addr.streetName}, ${addr.city}`,

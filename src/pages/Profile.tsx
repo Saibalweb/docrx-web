@@ -24,6 +24,7 @@ import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import { addUserInfo, setAddresses as setStoreAddresses, setSelectedAddressId } from "@/store/authSlice";
 import { 
   updateProfile, 
+  getProfileBySupabaseId, 
   getAddressesByDoctorId, 
   addAddress 
 } from "@/services/profileService";
@@ -155,15 +156,17 @@ export default function Profile() {
   };
 
   const handleSaveAcademic = async (details: AcademicDetails) => {
+    console.log('academic details',details);
+    console.log(user?.id);
     if (!user?.id) return;
     try {
       const updatedProfile = await updateProfile(user.id, {
         reg_no: details.regNo,
         degree: details.degree,
         specialisation: details.specialisation,
-        specialistaion_degree: details.specialisation_degree,
+        specialistaion_degree: details.specialisation_degree || null,
         super_specialisation: details.superSpecialisation,
-        super_specialisation_degree: details.superSpecialisation_degree,
+        super_specialisation_degree: details.superSpecialisation_degree || null,
         other_details: details.otherDetails
       });
 
@@ -210,6 +213,14 @@ export default function Profile() {
       // Refresh addresses and sync to Redux store
       const dbAddresses = await getAddressesByDoctorId(doctorId);
       dispatch(setStoreAddresses(dbAddresses));
+
+      // Refresh profile so is_completed (recomputed by DB trigger) stays in sync
+      if (user?.id) {
+        const freshProfile = await getProfileBySupabaseId(user.id);
+        if (freshProfile) {
+          dispatch(addUserInfo(freshProfile));
+        }
+      }
 
       toast({
         title: "Address Added",

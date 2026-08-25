@@ -36,6 +36,7 @@ export default function CreatePage() {
   const navigate = useNavigate();
   const user = useAppSelector((state) => state.auth.user);
   const userInfo = useAppSelector((state) => state.auth.userInfo);
+  console.log('userInfo',userInfo);
   const addresses = useAppSelector((state) => state.auth.addresses);
   const selectedAddressId = useAppSelector((state) => state.auth.selectedAddressId);
   const [selectedAddress, setSelectedAddress] = useState<DBAddressItem | null>(null);

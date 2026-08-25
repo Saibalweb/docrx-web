@@ -75,7 +75,7 @@ export function AcademicDetailsForm({ initialDetails, onSave }: AcademicDetailsF
   // PG Speciality options depend on selected degree
   const pgSpecOptions = details.specialisation_degree === 'MD' ? PG_SPECIALITY_MD : details.specialisation_degree === 'MS' ? PG_SPECIALITY_MS : [];
   // Super Speciality options depend on selected degree
-  const ssSpecOptions = details.superSpecialisation_degree === 'DM' ? SUPER_SPECIALITY_DM : details.superSpecialisation_degree === 'MCh' ? SUPER_SPECIALITY_MCH : [];
+  const ssSpecOptions = details.superSpecialisation_degree === 'DM' ? SUPER_SPECIALITY_DM : details.superSpecialisation_degree === 'M.Ch' ? SUPER_SPECIALITY_MCH : [];
 
   return (
     <div className="space-y-4">

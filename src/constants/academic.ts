@@ -58,7 +58,7 @@ export const PG_SPECIALITY_MS = [
 ];
 export const SUPER_SPECIALITY_DEGREE = [
 {"name":"Doctorate of Medicine","label":"DM","value":0},
-{"name":"Magister Chirurgiae","label":"MCh","value":1},
+{"name":"Magister Chirurgiae","label":"M.Ch","value":1},
 {"name":"Fellowship of the National Board","label":"FNB","value":2},
 {"name":"Doctorate of National Board","label":"DrNB","value":3}
 ];

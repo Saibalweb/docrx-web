@@ -7,7 +7,7 @@ import { MedicalHistoryForm } from '@/components/forms/MedicalHistoryForm';
 import { InvestigationForm } from '@/components/forms/InvestigationForm';
 import { MedicineForm } from '@/components/forms/MedicineForm';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import type { CreateSection } from '@/types/prescription';
@@ -20,6 +20,7 @@ import { getAddressesByDoctorId } from '@/services/profileService';
 import type { DBAddressItem } from '@/types/profile';
 import { savePrescriptionTransaction } from '@/services/prescriptionService';
 import { setAddresses, setSelectedAddressId } from '@/store/authSlice';
+import { updatePrescribe } from '@/store/prescriptionSlice';
 import { useNavigate } from 'react-router-dom';
 import {
   DropdownMenu,
@@ -30,19 +31,23 @@ import {
 
 export default function CreatePage() {
   const [section, setSection] = useState<CreateSection>('basic');
-  const { payload, reset, updatePrescribe } = usePrescription();
+  const { payload, reset } = usePrescription();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const user = useAppSelector((state) => state.auth.user);
   const userInfo = useAppSelector((state) => state.auth.userInfo);
-  console.log('userInfo',userInfo);
   const addresses = useAppSelector((state) => state.auth.addresses);
   const selectedAddressId = useAppSelector((state) => state.auth.selectedAddressId);
-  const [selectedAddress, setSelectedAddress] = useState<DBAddressItem | null>(null);
   const [saving, setSaving] = useState(false);
   const [loadingAddresses, setLoadingAddresses] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+
+  const selectedAddress = useMemo<DBAddressItem | null>(() => {
+    if (!addresses || addresses.length === 0) return null;
+    const fromStore = selectedAddressId ? addresses.find((a) => a.id === selectedAddressId) : undefined;
+    return fromStore ?? addresses[0];
+  }, [addresses, selectedAddressId]);
 
   useEffect(() => {
     const fetchAddressesIfNeeded = async () => {
@@ -62,29 +67,32 @@ export default function CreatePage() {
   }, [userInfo?.id, addresses, dispatch]);
 
   useEffect(() => {
-    if (addresses && addresses.length > 0) {
-      const fromStore = selectedAddressId ? addresses.find(a => a.id === selectedAddressId) : undefined;
-      if (fromStore) {
-        setSelectedAddress(fromStore);
-      } else if (!selectedAddress || !addresses.some(a => a.id === selectedAddress.id)) {
-        setSelectedAddress(addresses[0]);
-      }
-    } else if (addresses && addresses.length === 0) {
-      setSelectedAddress(null);
+    if (selectedAddress && payload.doctorChamberAddressId !== selectedAddress.id) {
+      dispatch(updatePrescribe({
+        doctorChamberAddressId: selectedAddress.id,
+        doctorChamberAddress: `${selectedAddress.dispensaryName}, ${selectedAddress.streetName}, ${selectedAddress.city}`,
+      }));
     }
-  }, [addresses, selectedAddress, selectedAddressId]);
+  }, [selectedAddress, payload.doctorChamberAddressId, dispatch]);
 
   const handleSelectAddress = (addr: DBAddressItem) => {
-    setSelectedAddress(addr);
     dispatch(setSelectedAddressId(addr.id));
-    updatePrescribe({
+    dispatch(updatePrescribe({
       doctorChamberAddressId: addr.id,
       doctorChamberAddress: `${addr.dispensaryName}, ${addr.streetName}, ${addr.city}`,
-    });
+    }));
   };
 
   const handleCreate = () => {
-    if (addresses && addresses.length === 0) {
+    if (!addresses) {
+      toast({
+        title: 'Chamber Address Loading',
+        description: 'Your chamber addresses are still loading. Please wait a moment and try again.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (addresses.length === 0) {
       toast({
         title: 'Chamber Address Required',
         description: 'You cannot create a prescription without adding at least one chamber address in your Profile.',
@@ -296,7 +304,7 @@ export default function CreatePage() {
             <Button
               type="button"
               onClick={handleCreate}
-              disabled={saving || hasNoAddress}
+              disabled={saving || loadingAddresses || hasNoAddress}
               title={hasNoAddress ? "Please add a chamber address in Profile first" : ""}
               className="px-6 h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -339,7 +347,7 @@ export default function CreatePage() {
           <Button
             type="button"
             onClick={handleCreate}
-            disabled={saving || hasNoAddress}
+            disabled={saving || loadingAddresses || hasNoAddress}
             className="flex-1 h-12 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? 'Saving...' : 'Create Prescription'}

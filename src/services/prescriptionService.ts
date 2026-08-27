@@ -46,32 +46,35 @@ export async function findPatientByMobile(
 ): Promise<{ patient: DBPatient; medicalHistory: MedicalHistory } | null> {
   if (!mobileNo || mobileNo.trim() === '') return null;
 
-  const { data: patient, error: patientError } = await supabase
+  const { data: patients, error: patientError } = await supabase
     .from("patient")
     .select("*")
     .eq("doctor_id", doctorId)
     .eq("mobile_no", mobileNo.trim())
-    .maybeSingle();
-
+    .order("created_at", { ascending: false });
   if (patientError) {
     console.error("Error finding patient by mobile:", patientError);
     return null;
   }
 
+  // Mobile no is no longer unique per doctor, so there may be multiple patients.
+  // Pick the most recently created one to prefill the form.
+  const patient = (patients && patients[0]) || null;
   if (!patient) return null;
 
-  // Fetch medical history for this patient
-  const { data: history, error: historyError } = await supabase
+  // Fetch the most recent medical history for this patient (patient_id is non-unique).
+  const { data: historyList, error: historyError } = await supabase
     .from("medical_history")
     .select("*")
     .eq("patient_id", patient.id)
-    .maybeSingle();
+    .order("created_at", { ascending: false });
 
   if (historyError) {
     console.error("Error fetching patient medical history:", historyError);
   }
 
   const medicalHistory: MedicalHistory = {};
+  const history = (historyList && historyList[0]) || null;
   if (history) {
     medicalHistory.chronicDisease = arrayToString(history.chronic_disease);
     medicalHistory.allergy = arrayToString(history.allergy);
@@ -127,19 +130,9 @@ export async function savePrescriptionTransaction(
       .eq("id", patientId);
     if (updateError) throw updateError;
   } else {
-    // Fallback: check if patient exists by mobile number for this doctor before creating new
-    // if (patientDetails.MobileNo) {
-    //   const existing = await findPatientByMobile(doctorId, String(patientDetails.MobileNo));
-    //   if (existing) {
-    //     patientId = existing.patient.id;
-    //     const { error: updateError } = await supabase
-    //       .from("patient")
-    //       .update(patientData)
-    //       .eq("id", patientId);
-    //     if (updateError) throw updateError;
-    //   }
-    // }
-
+    // No patientId means the doctor chose to create a new patient for this mobile
+    // number (see BasicForm). Insert a fresh patient row below so a duplicate
+    // mobile no is treated as a distinct new patient.
     if (!patientId) {
       const { data: newPatient, error: insertError } = await supabase
         .from("patient")

@@ -3,11 +3,11 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePrescription } from '@/hooks/usePrescription';
-import { PatientDetails } from '@/types/prescription';
+import { PatientDetails, type MedicalHistory } from '@/types/prescription';
 import { ArrowRight, UserPlus, Loader2 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAppSelector } from '@/store/hooks';
-import { findPatientByMobile } from '@/services/prescriptionService';
+import { findPatientByMobile, type DBPatient } from '@/services/prescriptionService';
 
 interface BasicFormProps {
   onNext?: () => void;
@@ -17,7 +17,10 @@ export function BasicForm({ onNext }: BasicFormProps) {
   const { payload, updatePatient, updateMedicalHistory } = usePrescription();
   const doctorInfo = useAppSelector((state) => state.auth.userInfo);
   const [searching, setSearching] = useState(false);
-  const [foundPatient, setFoundPatient] = useState<string | null>(null);
+  const [existingPatient, setExistingPatient] = useState<DBPatient | null>(null);
+  const [medicalHistory, setMedicalHistory] = useState<MedicalHistory>({});
+  const [choice, setChoice] = useState<'existing' | 'new' | null>(null);
+  const lastAppliedKey = useRef<string | null>(null);
 
   useEffect(() => {
     const mobileStr = String(payload.patientDetails.MobileNo || '');
@@ -26,38 +29,72 @@ export function BasicForm({ onNext }: BasicFormProps) {
         setSearching(true);
         try {
           const res = await findPatientByMobile(doctorInfo.id, mobileStr);
+          console.log('res', res);
           if (res) {
-            updatePatient({
-              id: res.patient.id,
-              name: res.patient.name,
-              age: res.patient.age,
-              weight: res.patient.weight || undefined,
-              gender: res.patient.gender,
-            });
-            if (res.medicalHistory) {
-              updateMedicalHistory(res.medicalHistory);
-            }
-            setFoundPatient(res.patient.name);
+            setExistingPatient(res.patient);
+            setMedicalHistory(res.medicalHistory);
+            setChoice('existing');
+            applyExistingPatient(res.patient, res.medicalHistory);
           } else {
+            setExistingPatient(null);
+            setMedicalHistory({});
+            setChoice('new');
             if (payload.patientDetails.id) {
               updatePatient({ id: undefined });
             }
-            setFoundPatient(null);
           }
         } catch (e) {
           console.error(e);
+          setExistingPatient(null);
+          setChoice(null);
         } finally {
           setSearching(false);
         }
       };
       searchPatient();
     } else {
+      setExistingPatient(null);
+      setMedicalHistory({});
+      setChoice(null);
       if (payload.patientDetails.id && mobileStr.length < 10) {
         updatePatient({ id: undefined });
       }
-      setFoundPatient(null);
     }
   }, [payload.patientDetails.MobileNo, doctorInfo?.id]);
+
+  function applyExistingPatient(patient: DBPatient, history: MedicalHistory) {
+    const key = `${String(payload.patientDetails.MobileNo)}-${patient.id}`;
+    if (lastAppliedKey.current === key) return;
+    lastAppliedKey.current = key;
+    updatePatient({
+      id: patient.id,
+      name: patient.name,
+      age: patient.age,
+      weight: patient.weight || undefined,
+      gender: patient.gender,
+    });
+    if (history && Object.keys(history).length > 0) {
+      updateMedicalHistory(history);
+    }
+  }
+
+  function handleChoice(next: 'existing' | 'new') {
+    setChoice(next);
+    if (next === 'existing' && existingPatient) {
+      applyExistingPatient(existingPatient, medicalHistory);
+    } else if (next === 'new') {
+      lastAppliedKey.current = null;
+      updatePatient({ id: undefined });
+      updateMedicalHistory({
+        chronicDisease: '',
+        allergy: '',
+        familyDisease: '',
+        previousSurgery: '',
+        socialHistory: '',
+        drugHistory: '',
+      });
+    }
+  }
 
   function handleNumericInput(field: string) {
     return (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -186,13 +223,42 @@ export function BasicForm({ onNext }: BasicFormProps) {
               </span>
             )}
           </div>
-          {foundPatient && (
-            <div className="mt-2 flex items-center gap-2 bg-green-50 border border-green-200 text-green-700 rounded-lg px-3 py-2 text-xs font-semibold animate-in fade-in slide-in-from-top-2 duration-200">
-              <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
-              Existing patient loaded: <span className="font-bold">{foundPatient}</span>
+
+          {existingPatient && !searching && (
+            <div className="mt-3 space-y-2">
+              <p className="text-xs font-semibold text-on-surface-variant">
+                A patient with this mobile number already exists. Choose how to proceed:
+              </p>
+              <button
+                type="button"
+                onClick={() => handleChoice('existing')}
+                className={`w-full flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-all ${
+                  choice === 'existing'
+                    ? 'bg-green-50 border-green-300 text-green-700'
+                    : 'bg-white border-outline-variant text-on-surface-variant hover:border-green-300'
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full shrink-0 ${choice === 'existing' ? 'bg-green-500' : 'bg-outline'}`} />
+                Use existing patient: <span className="font-bold">{existingPatient.name}</span>
+                {existingPatient.age ? ` (${existingPatient.age} yrs)` : ''}
+                {existingPatient.gender ? `, ${existingPatient.gender}` : ''}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleChoice('new')}
+                className={`w-full flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-all ${
+                  choice === 'new'
+                    ? 'bg-blue-50 border-blue-300 text-blue-700'
+                    : 'bg-white border-outline-variant text-on-surface-variant hover:border-blue-300'
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full shrink-0 ${choice === 'new' ? 'bg-blue-500' : 'bg-outline'}`} />
+                Create a new patient with this mobile number
+              </button>
             </div>
           )}
-          {!foundPatient && !searching && String(payload.patientDetails.MobileNo || '').length === 10 && (
+
+          {!existingPatient && !searching && choice === 'new' && String(payload.patientDetails.MobileNo || '').length === 10 && (
             <div className="mt-2 flex items-center gap-2 bg-blue-50 border border-blue-200 text-blue-700 rounded-lg px-3 py-2 text-xs font-semibold animate-in fade-in slide-in-from-top-2 duration-200">
               <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0" />
               New patient — will be created on save

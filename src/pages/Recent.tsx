@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -77,12 +78,11 @@ const STATUS_DOT: Record<Status, string> = {
 export default function RecentPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const userInfo = useAppSelector((state) => state.auth.userInfo);
   const authInitialized = useAppSelector((state) => state.auth.initialized);
+  const doctorId = userInfo?.id ? Number(userInfo.id) : null;
 
-  const [prescriptions, setPrescriptions] = useState<SavedPrescription[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [dateFilter, setDateFilter] = useState('');
@@ -90,30 +90,21 @@ export default function RecentPage() {
   const [appliedDate, setAppliedDate] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const fetchPrescriptions = async () => {
-    if (!userInfo?.id) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getPrescriptionsByDoctorId(Number(userInfo.id));
-      console.log('data', data)
-      setPrescriptions(data);
-    } catch (err) {
-      console.error('Failed to fetch prescriptions:', err);
-      setError('Could not load your prescription history. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: prescriptions = [], isPending, isError, error, refetch } = useQuery({
+    queryKey: ['prescriptions', doctorId],
+    queryFn: async () =>
+      Promise.race([
+        getPrescriptionsByDoctorId(doctorId as number),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Request timed out. Please try again.')), 30000)
+        ),
+      ]),
+    enabled: doctorId != null,
+    staleTime: 5 * 60 * 1000,
+    retry: 2,
+  });
 
-  useEffect(() => {
-    if (userInfo?.id) {
-      fetchPrescriptions();
-    } else if (authInitialized) {
-      // Auth resolved but no doctor profile — nothing to fetch
-      setLoading(false);
-    }
-  }, [userInfo?.id, authInitialized]);
+  const loading = doctorId != null ? isPending : !authInitialized;
 
   const filtered = useMemo(() => {
     return prescriptions.filter((px) => {
@@ -151,7 +142,9 @@ export default function RecentPage() {
     e.stopPropagation();
     try {
       await deletePrescriptionById(Number(id));
-      setPrescriptions(prev => prev.filter(p => p.id !== id));
+      queryClient.setQueryData<SavedPrescription[]>(['prescriptions', doctorId], (prev) =>
+        (prev ?? []).filter((p) => p.id !== id)
+      );
       toast({
         title: 'Prescription Deleted',
         description: `Prescription #${id} has been deleted.`,
@@ -291,10 +284,12 @@ export default function RecentPage() {
               </div>
               <div className="space-y-1">
                 <h4 className="text-base leading-6 font-semibold text-on-surface">Failed to Load Prescriptions</h4>
-                <p className="text-sm leading-5 text-on-surface-variant max-w-md mx-auto">{error}</p>
+                <p className="text-sm leading-5 text-on-surface-variant max-w-md mx-auto">
+                  {error instanceof Error ? error.message : 'Could not load your prescription history. Please try again.'}
+                </p>
               </div>
               <Button
-                onClick={fetchPrescriptions}
+                onClick={() => refetch()}
                 className="h-10 px-5 bg-[#005eb8] hover:bg-[#00478d] text-white font-semibold text-sm rounded-lg"
               >
                 Retry

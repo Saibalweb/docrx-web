@@ -104,7 +104,6 @@ export default function Home() {
       <section className="space-y-4">
         <h2 className="text-xl font-bold tracking-tight text-foreground">Quick Actions</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* Action 1 */}
           <NavLink to="/create" className="group">
             <Card className="hover:border-primary transition-all duration-200 hover:shadow-md cursor-pointer group-hover:-translate-y-0.5">
               <CardContent className="p-6 flex items-start gap-4">

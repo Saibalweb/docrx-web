@@ -7,7 +7,13 @@ import { PatientDetails, type MedicalHistory } from '@/types/prescription';
 import { ArrowRight, UserPlus, Loader2 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAppSelector } from '@/store/hooks';
-import { findPatientByMobile, type DBPatient } from '@/services/prescriptionService';
+import { useDebounce } from '@/hooks/useDebounce';
+import {
+  findPatientByMobile,
+  searchPatientsByName,
+  fetchLatestMedicalHistory,
+  type DBPatient,
+} from '@/services/prescriptionService';
 
 interface BasicFormProps {
   onNext?: () => void;
@@ -22,9 +28,21 @@ export function BasicForm({ onNext }: BasicFormProps) {
   const [choice, setChoice] = useState<'existing' | 'new' | null>(null);
   const lastAppliedKey = useRef<string | null>(null);
 
+  const [nameSuggestions, setNameSuggestions] = useState<DBPatient[]>([]);
+  const [showNameDropdown, setShowNameDropdown] = useState(false);
+  const [nameSearching, setNameSearching] = useState(false);
+  const nameContainerRef = useRef<HTMLDivElement>(null);
+  const namePickedRef = useRef<DBPatient | null>(null);
+  const programmaticMobileRef = useRef<string | null>(null);
+  const debouncedName = useDebounce(payload.patientDetails.name, 300);
+
   useEffect(() => {
     const mobileStr = String(payload.patientDetails.MobileNo || '');
     if (mobileStr.length === 10 && doctorInfo?.id) {
+      if (programmaticMobileRef.current === mobileStr) {
+        programmaticMobileRef.current = null;
+        return;
+      }
       const searchPatient = async () => {
         setSearching(true);
         try {
@@ -62,6 +80,89 @@ export function BasicForm({ onNext }: BasicFormProps) {
     }
   }, [payload.patientDetails.MobileNo, doctorInfo?.id]);
 
+  useEffect(() => {
+    const trimmed = debouncedName.trim();
+    if (trimmed.length < 2 || !doctorInfo?.id) {
+      setNameSuggestions([]);
+      setShowNameDropdown(false);
+      return;
+    }
+    if (namePickedRef.current && trimmed === namePickedRef.current.name) {
+      setShowNameDropdown(false);
+      return;
+    }
+    let cancelled = false;
+    const run = async () => {
+      setNameSearching(true);
+      try {
+        const res = await searchPatientsByName(doctorInfo.id, trimmed);
+        if (!cancelled) {
+          setNameSuggestions(res);
+          setShowNameDropdown(true);
+        }
+      } catch (e) {
+        console.error(e);
+        if (!cancelled) {
+          setNameSuggestions([]);
+          setShowNameDropdown(false);
+        }
+      } finally {
+        if (!cancelled) setNameSearching(false);
+      }
+    };
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedName, doctorInfo?.id]);
+
+  useEffect(() => {
+    function onClickOutside(e: MouseEvent) {
+      if (nameContainerRef.current && !nameContainerRef.current.contains(e.target as Node)) {
+        setShowNameDropdown(false);
+      }
+    }
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
+
+  function handleNameChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const next = e.target.value;
+    const picked = namePickedRef.current;
+    if (picked && next.trim() !== picked.name) {
+      namePickedRef.current = null;
+      updatePatient({ name: next, id: undefined });
+    } else {
+      updatePatient({ name: next });
+    }
+  }
+
+  function handlePickPatient(patient: DBPatient) {
+    namePickedRef.current = patient;
+    lastAppliedKey.current = null;
+    setShowNameDropdown(false);
+    setNameSuggestions([]);
+    const mobileStr = patient.mobile_no && /^\d{10}$/.test(patient.mobile_no) ? patient.mobile_no : null;
+    if (mobileStr) {
+      programmaticMobileRef.current = mobileStr;
+    }
+    updatePatient({
+      id: patient.id,
+      name: patient.name,
+      age: patient.age,
+      weight: patient.weight || undefined,
+      gender: patient.gender,
+      ...(mobileStr ? { MobileNo: Number(mobileStr) } : {}),
+    });
+    fetchLatestMedicalHistory(patient.id)
+      .then((history) => {
+        if (history && Object.keys(history).length > 0) {
+          updateMedicalHistory(history);
+        }
+      })
+      .catch((e) => console.error(e));
+  }
+
   function applyExistingPatient(patient: DBPatient, history: MedicalHistory) {
     const key = `${String(payload.patientDetails.MobileNo)}-${patient.id}`;
     if (lastAppliedKey.current === key) return;
@@ -84,6 +185,7 @@ export function BasicForm({ onNext }: BasicFormProps) {
       applyExistingPatient(existingPatient, medicalHistory);
     } else if (next === 'new') {
       lastAppliedKey.current = null;
+      namePickedRef.current = null;
       updatePatient({ id: undefined });
       updateMedicalHistory({
         chronicDisease: '',
@@ -123,15 +225,48 @@ export function BasicForm({ onNext }: BasicFormProps) {
       
       <div className="space-y-6">
         {/* Name */}
-        <div>
+        <div ref={nameContainerRef} className="relative">
           <Label htmlFor="name" className="block text-label-md font-bold text-on-surface-variant mb-2">Patient Full Name</Label>
-          <Input 
-            className="w-full h-12 px-4 rounded-lg border border-outline-variant focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 outline-none transition-all placeholder:text-outline/50 bg-white" 
-            id="name" 
-            placeholder="Enter patient's name" 
-            value={payload.patientDetails.name || ''} 
-            onChange={(e) => updatePatient({ name: e.target.value })} 
-          />
+          <div className="relative">
+            <Input 
+              className="w-full h-12 px-4 rounded-lg border border-outline-variant focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 outline-none transition-all placeholder:text-outline/50 bg-white" 
+              id="name" 
+              placeholder="Enter patient's name" 
+              value={payload.patientDetails.name || ''} 
+              onChange={handleNameChange} 
+            />
+            {nameSearching && (
+              <span className="absolute right-4 top-1/2 -translate-y-1/2">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              </span>
+            )}
+          </div>
+
+          {showNameDropdown && (
+            <div className="absolute z-20 mt-2 w-full bg-white rounded-lg border border-outline-variant shadow-lg max-h-64 overflow-auto">
+              {nameSuggestions.length === 0 ? (
+                <p className="px-4 py-3 text-xs font-medium text-on-surface-variant">
+                  No existing patient found — this name will create a new patient.
+                </p>
+              ) : (
+                nameSuggestions.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handlePickPatient(p)}
+                    className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left border-b border-outline-variant/30 last:border-0 hover:bg-primary/5 transition-colors"
+                  >
+                    <span className="text-sm font-semibold text-on-surface">{p.name}</span>
+                    <span className="text-xs text-on-surface-variant shrink-0">
+                      {[p.age ? `${p.age} yrs` : '', p.gender ? p.gender : '', p.mobile_no ? `+91-${p.mobile_no}` : '']
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
         </div> 
 
         {/* Age & Unit */}

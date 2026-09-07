@@ -37,6 +37,35 @@ function arrayToString(arr?: string[] | null): string {
 }
 
 /**
+ * Fetches the most recent medical history for a patient (patient_id is
+ * non-unique, so multiple rows may exist) and maps it to the MedicalHistory shape.
+ */
+export async function fetchLatestMedicalHistory(patientId: number): Promise<MedicalHistory> {
+  const { data: historyList, error: historyError } = await supabase
+    .from("medical_history")
+    .select("*")
+    .eq("patient_id", patientId)
+    .order("created_at", { ascending: false });
+
+  if (historyError) {
+    console.error("Error fetching patient medical history:", historyError);
+  }
+
+  const medicalHistory: MedicalHistory = {};
+  const history = (historyList && historyList[0]) || null;
+  if (history) {
+    medicalHistory.chronicDisease = arrayToString(history.chronic_disease);
+    medicalHistory.allergy = arrayToString(history.allergy);
+    medicalHistory.familyDisease = arrayToString(history.family_disease);
+    medicalHistory.previousSurgery = arrayToString(history.previous_surgery);
+    medicalHistory.socialHistory = arrayToString(history.social_history);
+    medicalHistory.drugHistory = arrayToString(history.drug_history);
+  }
+
+  return medicalHistory;
+}
+
+/**
  * Searches for an existing patient under a specific doctor by mobile number.
  * Also retrieves their medical history if it exists.
  */
@@ -62,32 +91,41 @@ export async function findPatientByMobile(
   const patient = (patients && patients[0]) || null;
   if (!patient) return null;
 
-  // Fetch the most recent medical history for this patient (patient_id is non-unique).
-  const { data: historyList, error: historyError } = await supabase
-    .from("medical_history")
-    .select("*")
-    .eq("patient_id", patient.id)
-    .order("created_at", { ascending: false });
-
-  if (historyError) {
-    console.error("Error fetching patient medical history:", historyError);
-  }
-
-  const medicalHistory: MedicalHistory = {};
-  const history = (historyList && historyList[0]) || null;
-  if (history) {
-    medicalHistory.chronicDisease = arrayToString(history.chronic_disease);
-    medicalHistory.allergy = arrayToString(history.allergy);
-    medicalHistory.familyDisease = arrayToString(history.family_disease);
-    medicalHistory.previousSurgery = arrayToString(history.previous_surgery);
-    medicalHistory.socialHistory = arrayToString(history.social_history);
-    medicalHistory.drugHistory = arrayToString(history.drug_history);
-  }
+  const medicalHistory = await fetchLatestMedicalHistory(patient.id);
 
   return {
     patient: patient as DBPatient,
     medicalHistory,
   };
+}
+
+/**
+ * Searches for existing patients under a specific doctor by name prefix
+ * (case-insensitive, matches names starting with the query). Returns matches
+ * newest first, capped at the given limit.
+ */
+export async function searchPatientsByName(
+  doctorId: number,
+  query: string,
+  limit = 8
+): Promise<DBPatient[]> {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+
+  const { data, error } = await supabase
+    .from("patient")
+    .select("*")
+    .eq("doctor_id", doctorId)
+    .ilike("name", `${trimmed}%`)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    console.error("Error searching patients by name:", error);
+    return [];
+  }
+
+  return (data || []) as DBPatient[];
 }
 
 /**

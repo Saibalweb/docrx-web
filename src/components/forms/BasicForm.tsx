@@ -34,7 +34,7 @@ export function BasicForm({ onNext }: BasicFormProps) {
   const nameContainerRef = useRef<HTMLDivElement>(null);
   const namePickedRef = useRef<DBPatient | null>(null);
   const programmaticMobileRef = useRef<string | null>(null);
-  const debouncedName = useDebounce(payload.patientDetails.name, 300);
+  const debouncedName = useDebounce(payload.patientDetails.name, 100);
 
   useEffect(() => {
     const mobileStr = String(payload.patientDetails.MobileNo || '');
@@ -224,7 +224,6 @@ export function BasicForm({ onNext }: BasicFormProps) {
       </div>
       
       <div className="space-y-6">
-        {/* Name */}
         <div ref={nameContainerRef} className="relative">
           <Label htmlFor="name" className="block text-label-md font-bold text-on-surface-variant mb-2">Patient Full Name</Label>
           <div className="relative">

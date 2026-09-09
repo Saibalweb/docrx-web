@@ -13,7 +13,6 @@ interface PrescriptionPreviewProps {
 }
 
 export function PrescriptionPreview({ data, selectedAddress, rxNumber }: PrescriptionPreviewProps) {
-  console.log(selectedAddress);
   const p = data;
 
   // Read doctor info directly from Redux global store (hydrated on auth load/updates)

@@ -34,7 +34,7 @@ export function BasicForm({ onNext }: BasicFormProps) {
   const nameContainerRef = useRef<HTMLDivElement>(null);
   const namePickedRef = useRef<DBPatient | null>(null);
   const programmaticMobileRef = useRef<string | null>(null);
-  const debouncedName = useDebounce(payload.patientDetails.name, 100);
+  const debouncedName = useDebounce(payload.patientDetails.name, 400);
 
   useEffect(() => {
     const mobileStr = String(payload.patientDetails.MobileNo || '');

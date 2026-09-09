@@ -73,7 +73,6 @@ export default function Home() {
 
   return (
     <div className="space-y-8 max-w-[1400px] mx-auto pb-10">
-      {/* Welcome Banner */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 p-6 md:p-8 text-white shadow-xl">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">

@@ -8,9 +8,11 @@ import { Link } from 'react-router-dom';
 interface PrescriptionPreviewProps {
   data: PrescriptionPayload;
   selectedAddress?: DBAddressItem | null;
+  /** Human-friendly RX number (e.g. "RX-000123"); omitted while drafting. */
+  rxNumber?: string;
 }
 
-export function PrescriptionPreview({ data, selectedAddress }: PrescriptionPreviewProps) {
+export function PrescriptionPreview({ data, selectedAddress, rxNumber }: PrescriptionPreviewProps) {
   console.log(selectedAddress);
   const p = data;
 
@@ -100,7 +102,7 @@ export function PrescriptionPreview({ data, selectedAddress }: PrescriptionPrevi
               <Calendar className="h-3.5 w-3.5 text-primary/70" />
               {formattedDate}
             </span>
-            <span className="text-[10px] text-outline font-bold">Rx ID: #DOC-8921</span>
+            <span className="text-[10px] text-outline font-bold">Rx ID: {rxNumber || '—'}</span>
           </div>
         </div>
 

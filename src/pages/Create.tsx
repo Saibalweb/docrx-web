@@ -19,6 +19,7 @@ import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { getAddressesByDoctorId } from '@/services/profileService';
 import type { DBAddressItem } from '@/types/profile';
 import { savePrescriptionTransaction } from '@/services/prescriptionService';
+import { formatRxNumber } from '@/lib/utils';
 import { setAddresses, setSelectedAddressId } from '@/store/authSlice';
 import { updatePrescribe } from '@/store/prescriptionSlice';
 import { useNavigate } from 'react-router-dom';
@@ -150,11 +151,11 @@ export default function CreatePage() {
     setSaving(true);
     try {
       const doctorId = Number(userInfo!.id);
-      const prescriptionId = await savePrescriptionTransaction(doctorId, payload);
-      
+      const { id: prescriptionId, publicId } = await savePrescriptionTransaction(doctorId, payload);
+
       toast({
         title: 'Prescription Saved',
-        description: `Prescription #${prescriptionId} for ${payload.patientDetails.name} has been saved successfully.`,
+        description: `Prescription ${formatRxNumber(prescriptionId)} for ${payload.patientDetails.name} has been saved successfully.`,
       });
 
       const currentPayload = { ...payload };
@@ -164,7 +165,7 @@ export default function CreatePage() {
       setSection('basic');
 
       // Right after saving navigate to /preview section to show prescription
-      navigate(`/preview/${prescriptionId}`, {
+      navigate(`/preview/${publicId}`, {
         state: {
           payload: currentPayload,
           selectedAddress: currentAddress,

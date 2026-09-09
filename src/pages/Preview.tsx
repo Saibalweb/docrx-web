@@ -20,7 +20,8 @@ import { PrescriptionPreview } from '@/components/prescription/PrescriptionPrevi
 import type { PrescriptionPayload } from '@/types/prescription';
 import type { DBAddressItem } from '@/types/profile';
 import { useAppSelector } from '@/store/hooks';
-import { getPrescriptionById } from '@/services/prescriptionService';
+import { getPrescriptionByPublicId } from '@/services/prescriptionService';
+import { formatRxNumber } from '@/lib/utils';
 
 export default function PreviewPage() {
   const navigate = useNavigate();
@@ -31,7 +32,9 @@ export default function PreviewPage() {
   const { toast } = useToast();
 
   const user = useAppSelector((state) => state.auth.user);
+  const userInfo = useAppSelector((state) => state.auth.userInfo);
   const addresses = useAppSelector((state) => state.auth.addresses);
+  const doctorId = userInfo?.id ? Number(userInfo.id) : null;
 
   // Extract prescription ID from path param (:id), query param (?id=), or state payload
   const statePayload = (location.state as { payload?: PrescriptionPayload; selectedAddress?: DBAddressItem; id?: string })?.payload;
@@ -42,6 +45,7 @@ export default function PreviewPage() {
 
   const [data, setData] = useState<PrescriptionPayload | null>(statePayload || null);
   const [selectedAddress, setSelectedAddress] = useState<DBAddressItem | null>(stateAddress || null);
+  const [rxNumber, setRxNumber] = useState<string | null>(stateId ? formatRxNumber(stateId) : null);
   const [loading, setLoading] = useState<boolean>(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
@@ -49,6 +53,7 @@ export default function PreviewPage() {
     if (statePayload) {
       setData(statePayload);
       if (stateAddress) setSelectedAddress(stateAddress);
+      if (stateId) setRxNumber(formatRxNumber(stateId));
       return;
     }
 
@@ -57,19 +62,16 @@ export default function PreviewPage() {
       return;
     }
 
-    const fetchPrescriptionById = async () => {
+    const fetchPrescriptionByPublicId = async () => {
+      // Wait until the doctor profile is available for the ownership check
+      if (doctorId == null) return;
+
       setLoading(true);
       setFetchError(null);
       try {
-        const numericId = parseInt(prescriptionId, 10);
-        if (isNaN(numericId)) {
-          setFetchError(`No prescription found matching ID #${prescriptionId}`);
-          return;
-        }
-
-        const saved = await getPrescriptionById(numericId);
-        console.log("DEBUG: Saved data:", saved);
+        const saved = await getPrescriptionByPublicId(prescriptionId, doctorId);
         setData(saved.payload);
+        setRxNumber(formatRxNumber(saved.id));
 
         // Prefer the chamber address fetched with the prescription (accurate),
         // falling back to the doctor's cached address list only if unavailable.
@@ -86,15 +88,15 @@ export default function PreviewPage() {
           }
         }
       } catch (err: any) {
-        console.error('Failed to fetch prescription by ID:', err);
-        setFetchError(`Prescription #${prescriptionId} could not be loaded.`);
+        console.error('Failed to fetch prescription:', err);
+        setFetchError('This prescription could not be found or loaded.');
       } finally {
         setLoading(false);
       }
     };
 
-    fetchPrescriptionById();
-  }, [prescriptionId, statePayload, stateAddress, addresses]);
+    fetchPrescriptionByPublicId();
+  }, [prescriptionId, statePayload, stateAddress, stateId, addresses, doctorId]);
 
   const hasData = Boolean(data);
 
@@ -195,7 +197,7 @@ export default function PreviewPage() {
                   Prescription Preview
                 </h1>
                 <span className="text-[11px] text-on-surface-variant font-medium">
-                  {prescriptionId ? `Ref: #${prescriptionId}` : 'No Prescription Selected'}
+                  {rxNumber ? `Ref: ${rxNumber}` : 'No Prescription Selected'}
                 </span>
               </div>
             </div>
@@ -301,7 +303,7 @@ export default function PreviewPage() {
             ) : hasData ? (
               <>
                 <div id="prescription-print-area">
-                  <PrescriptionPreview data={data!} selectedAddress={selectedAddress} />
+                  <PrescriptionPreview data={data!} selectedAddress={selectedAddress} rxNumber={rxNumber ?? undefined} />
                 </div>
                 <p className="text-center text-xs text-on-surface-variant mt-6 italic">
                   End of Prescription Document Preview
@@ -315,7 +317,7 @@ export default function PreviewPage() {
                 <div className="space-y-1 max-w-md mx-auto">
                   <h3 className="text-lg font-bold text-on-surface">No Prescription Data To Preview</h3>
                   <p className="text-xs text-on-surface-variant font-medium">
-                    {fetchError || "No prescription ID was provided. Please pass a prescription ID (e.g. /preview/123 or /preview?id=123) or select a prescription from your history records."}
+                    {fetchError || "No prescription was selected. Please select a prescription from your history records."}
                   </p>
                 </div>
                 <div className="pt-2 flex justify-center gap-3">

@@ -135,7 +135,7 @@ export async function searchPatientsByName(
 export async function savePrescriptionTransaction(
   doctorId: number,
   payload: PrescriptionPayload
-): Promise<number> {
+): Promise<{ id: number; publicId: string }> {
   const { patientDetails, prescribePatient } = payload;
 
   if (!patientDetails.name?.trim()) {
@@ -220,11 +220,12 @@ export async function savePrescriptionTransaction(
   const { data: newPrescription, error: rxError } = await supabase
     .from("prescription")
     .insert([prescriptionData])
-    .select("id")
+    .select("id, public_id")
     .single();
 
   if (rxError) throw rxError;
   const prescriptionId = newPrescription.id;
+  const prescriptionPublicId = newPrescription.public_id;
 
   // 4. Create prescribed medicines
   const medicines = prescribePatient.medicinePrescribed || [];
@@ -247,7 +248,7 @@ export async function savePrescriptionTransaction(
     if (medError) throw medError;
   }
 
-  return prescriptionId;
+  return { id: prescriptionId, publicId: prescriptionPublicId };
 }
 
 /**
@@ -297,6 +298,7 @@ function mapRowToSavedPrescription(rx: any): SavedPrescription {
 
   return {
     id: String(rx.id),
+    publicId: rx.public_id,
     createdAt: rx.created_at,
     chamberAddress: normalizeChamberAddress(rx.address),
     payload: {
@@ -354,9 +356,11 @@ export async function getPrescriptionsByDoctorId(doctorId: number): Promise<Save
 }
 
 /**
- * Fetches a single prescription by ID with patient, medical history, and medicines.
+ * Fetches a single prescription by its public (UUID) identifier with patient,
+ * medical history, and medicines. Scoped to the owning doctor as
+ * defense-in-depth on top of RLS.
  */
-export async function getPrescriptionById(prescriptionId: number): Promise<SavedPrescription> {
+export async function getPrescriptionByPublicId(publicId: string, doctorId: number): Promise<SavedPrescription> {
   const { data, error } = await supabase
     .from("prescription")
     .select(`
@@ -365,7 +369,8 @@ export async function getPrescriptionById(prescriptionId: number): Promise<Saved
       medicine_pres (*),
       address!prescription_doctor_chamber_add_fkey (*)
     `)
-    .eq("id", prescriptionId)
+    .eq("public_id", publicId)
+    .eq("doctor_id", doctorId)
     .single();
 
   if (error || !data) {

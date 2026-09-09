@@ -45,6 +45,7 @@ import {
 } from '@/components/ui/pagination';
 import type { SavedPrescription } from '@/types/prescription';
 import { getPrescriptionsByDoctorId, deletePrescriptionById } from '@/services/prescriptionService';
+import { formatRxNumber } from '@/lib/utils';
 import { useAppSelector } from '@/store/hooks';
 import { useToast } from '@/hooks/use-toast';
 
@@ -113,6 +114,7 @@ export default function RecentPage() {
         !q ||
         px.payload.patientDetails.name?.toLowerCase().includes(q) ||
         px.id.toLowerCase().includes(q) ||
+        formatRxNumber(px.id).toLowerCase().includes(q) ||
         px.payload.prescribePatient.medicinePrescribed?.some(m =>
           m.name.toLowerCase().includes(q)
         ) ||
@@ -147,20 +149,20 @@ export default function RecentPage() {
       );
       toast({
         title: 'Prescription Deleted',
-        description: `Prescription #${id} has been deleted.`,
+        description: `Prescription ${formatRxNumber(id)} has been deleted.`,
       });
     } catch (err) {
       console.error('Failed to delete prescription:', err);
       toast({
         title: 'Delete Failed',
-        description: `Could not delete prescription #${id}.`,
+        description: `Could not delete prescription ${formatRxNumber(id)}.`,
         variant: 'destructive'
       });
     }
   };
 
   const handleView = (px: SavedPrescription) => {
-    navigate(`/preview/${px.id}`, {
+    navigate(`/preview/${px.publicId}`, {
       state: { payload: px.payload, id: px.id, selectedAddress: px.chamberAddress ?? undefined }
     });
   };
@@ -371,7 +373,7 @@ export default function RecentPage() {
                                 {px.payload.patientDetails.name || 'Unknown Patient'}
                               </p>
                               <p className="font-['Inter'] text-xs leading-4 font-medium tracking-[0.01em] text-on-surface-variant/70 truncate mt-1">
-                                <span className="text-[#005eb8]">#{px.id}</span>
+                                <span className="text-[#005eb8]">{formatRxNumber(px.id)}</span>
                                 <span className="mx-1.5 text-outline-variant">•</span>
                                 {subText}
                               </p>

@@ -47,6 +47,8 @@ export type DBChamberAddress = DBAddressItem;
 
 export interface SavedPrescription {
   id: string;
+  /** Unguessable public identifier (UUID) used in URLs and share links. */
+  publicId: string;
   createdAt: string;
   payload: PrescriptionPayload;
   chamberAddress?: DBChamberAddress | null;

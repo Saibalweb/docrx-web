@@ -12,6 +12,11 @@ export interface DBPatient {
   gender: 'male' | 'female' | 'other';
 }
 
+/** Patient row enriched with the date of their most recent prescription. */
+export interface DBPatientSearchResult extends DBPatient {
+  last_visited?: string | null;
+}
+
 export interface DBMedicalHistory {
   id: number;
   patient_id: number;
@@ -102,13 +107,15 @@ export async function findPatientByMobile(
 /**
  * Searches for existing patients under a specific doctor by name prefix
  * (case-insensitive, matches names starting with the query). Returns matches
- * newest first, capped at the given limit.
+ * newest first, capped at the given limit. Each result is enriched with
+ * `last_visited` — the date of the patient's most recent prescription
+ * (falls back to the patient's own created_at when none exists).
  */
 export async function searchPatientsByName(
   doctorId: number,
   query: string,
   limit = 8
-): Promise<DBPatient[]> {
+): Promise<DBPatientSearchResult[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
 
@@ -125,7 +132,33 @@ export async function searchPatientsByName(
     return [];
   }
 
-  return (data || []) as DBPatient[];
+  const patients = (data || []) as DBPatient[];
+  if (patients.length === 0) return patients;
+
+  // Fetch the most recent prescription date per patient in a single query.
+  const ids = patients.map((p) => p.id);
+  const { data: rxRows, error: rxError } = await supabase
+    .from("prescription")
+    .select("patient_id, created_at")
+    .in("patient_id", ids)
+    .order("created_at", { ascending: false });
+
+  if (rxError) {
+    console.error("Error fetching patient last-visit dates:", rxError);
+    return patients;
+  }
+
+  const lastVisitByPatient = new Map<number, string>();
+  for (const row of rxRows || []) {
+    if (row.patient_id != null && !lastVisitByPatient.has(row.patient_id)) {
+      lastVisitByPatient.set(row.patient_id, row.created_at);
+    }
+  }
+
+  return patients.map((p) => ({
+    ...p,
+    last_visited: lastVisitByPatient.get(p.id) ?? p.created_at ?? null,
+  }));
 }
 
 /**

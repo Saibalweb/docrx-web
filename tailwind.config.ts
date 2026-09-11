@@ -76,12 +76,25 @@ export default {
 					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
+				},
+				brand: {
+					50: '#f0f6ff',
+					100: '#e0edfe',
+					500: '#005eb8',
+					600: '#004f9e',
+					700: '#003d7c',
+					900: '#002247'
 				}
 			},
 			borderRadius: {
 				lg: 'var(--radius)',
 				md: 'calc(var(--radius) - 2px)',
 				sm: 'calc(var(--radius) - 4px)'
+			},
+			boxShadow: {
+				glow: '0 20px 40px -15px rgba(0, 94, 184, 0.15)',
+				subtle: '0 4px 24px 0 rgba(0, 0, 0, 0.04)',
+				float: '0 16px 36px -8px rgba(15, 23, 42, 0.08)'
 			},
 			keyframes: {
 				'accordion-down': {

@@ -1,22 +1,36 @@
-import { Button } from '@/components/ui/button';
-import { Helmet } from 'react-helmet-async';
-import { NavLink } from 'react-router-dom';
+import { Helmet } from "react-helmet-async";
+import LandingNav from "@/components/landing/LandingNav";
+import Hero from "@/components/landing/Hero";
+import WorkflowSteps from "@/components/landing/WorkflowSteps";
+import LivePreview from "@/components/landing/LivePreview";
+import Features from "@/components/landing/Features";
+import ComparisonTable from "@/components/landing/ComparisonTable";
+import Testimonials from "@/components/landing/Testimonials";
+import CtaSection from "@/components/landing/CtaSection";
+import LandingFooter from "@/components/landing/LandingFooter";
 
 const Index = () => {
   return (
     <>
       <Helmet>
-        <title>DocRx — Smart Prescription Builder</title>
-        <meta name="description" content="DocRx helps doctors create prescriptions fast with live preview." />
+        <title>DocRx — Intelligent Prescription Creation for Modern Clinicians</title>
+        <meta
+          name="description"
+          content="DocRx turns complex medication drafting into an effortless, structured workflow with live preview and instant patient autocomplete."
+        />
         <link rel="canonical" href="/" />
       </Helmet>
-      <section className="mx-auto max-w-2xl text-center space-y-6">
-        <h1 className="text-4xl md:text-5xl font-bold tracking-tight">Welcome to DocRx</h1>
-        <p className="text-lg text-muted-foreground">Create beautiful, structured prescriptions with a focused workflow and live preview.</p>
-        <div className="flex gap-3 justify-center">
-          <NavLink to="/create"><Button size="lg">Start </Button></NavLink>
-        </div>
-      </section>
+      <div className="bg-[#f8fafc] text-slate-900 font-sans">
+        <LandingNav />
+        <Hero />
+        <WorkflowSteps />
+        <LivePreview />
+        <Features />
+        <ComparisonTable />
+        <Testimonials />
+        <CtaSection />
+        <LandingFooter />
+      </div>
     </>
   );
 };

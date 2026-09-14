@@ -66,8 +66,6 @@ const Hero = () => {
             </div>
           </div>
         </div>
-
-        {/* Hero visual: browser mockup */}
         <div className="relative max-w-5xl mx-auto mt-12">
           <div className="absolute -inset-4 bg-gradient-to-tr from-brand-500/20 via-cyan-400/10 to-transparent rounded-3xl blur-2xl -z-10" />
 

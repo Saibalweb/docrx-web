@@ -10,7 +10,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
-        dispatch(login(session.user));  // login also sets initialized: true
+        dispatch(login(session.user));  
         const { data: profile } = await supabase
           .from("doctor")
           .select("*")

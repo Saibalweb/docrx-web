@@ -22,7 +22,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           dispatch(setAddresses(addresses));
         }
       } else {
-        // No session — still mark auth as initialized so routes stop showing spinner
         dispatch(setInitialized());
       }
     });
